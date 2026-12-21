@@ -261,7 +261,7 @@ class Wakey:
     # other settings
     postcode: str | None
 
-    def __init__(self, left_knob: Knob, right_knob: Knob, snooze: Button):
+    def __init__(self, left_knob: Knob, right_knob: Knob, snooze_button: Button):
         # Defaults
         self.volume = 50
         self.alarm_time: datetime | None = None
@@ -270,7 +270,8 @@ class Wakey:
         # Inputs
         self.left_knob = left_knob
         self.right_knob = right_knob
-        self.snooze = snooze
+        self.snooze_button = snooze_button
+        self.snooze_button.when_pressed = self.snooze
         # Outputs
         self.epd = MyEpd()
         
@@ -334,5 +335,8 @@ class Wakey:
 
     def alarm(self):
         print("⏰ ALARM!")
+    
+    def snooze(self):
+        print('SNOOZE!')
 
-wakey = Wakey(Knob(2,3,4), Knob(5,6,13), Button(26))
+wakey = Wakey(Knob(2,3,4), Knob(5,6,13), Button(26,bounce_time=0.05))
