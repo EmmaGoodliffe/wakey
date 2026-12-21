@@ -1,15 +1,7 @@
-import sys
-import os
-from typing import Literal
-
-dot_path = os.path.dirname(os.path.realpath(__file__))
-libdir = os.path.join(dot_path, "lib")
-if os.path.exists(libdir):
-    sys.path.append(libdir)  # TODO: improve imports
-
-from waveshare_epd import epd2in9_V2
 import time
 from PIL import Image, ImageDraw, ImageFont
+from typing import Literal
+from waveshare_epd import epd2in9_V2
 
 #  EPD - pi
 #  VCC - 3.3V (1)
@@ -53,23 +45,27 @@ class MyEpd:
         self.canvas = Image.new("1", (self.epd.height, self.epd.width), 255)
         self.draw = ImageDraw.Draw(self.canvas)
 
-    def clear(self):
-        self.epd.Clear(0xFF)  # clears with a lot of flashing
+    def clear(self, keep_canvas=False):
+        """Clear the EPD. (Seems to struggle after partial updates)."""
+        self.epd.Clear(0xFF)
+        if not keep_canvas:
+            self.canvas = Image.new("1", (self.epd.height, self.epd.width), 255)
+            self.draw = ImageDraw.Draw(self.canvas)
+        
+    def draw_line(self,x1: int, y1: int, x2: int, y2: int, fill=0):
+        self.draw.line((x1,y1,x2,y2),fill=fill)
+        
+    def draw_rect(self,x1: int, y1: int, x2: int, y2: int, fill=0):
+        self.draw.rectangle((x1,y1,x2,y2),fill=fill)
 
     def draw_text(self, x: int, y: int, text: str, c=0, size=24):
         # TODO: wrap
         # TODO: try different font
-        self.draw.text((x, y), text, fill=c, font=ImageFont.truetype("./Font.ttc", size))
-
-    def draw_truncated_text(self, x: int, y: int, w: int, text: str, c=0, size=24):
-        self.draw_text(x, y, text, c, size)
-        part = self.canvas.crop([x, y, x + w, y + size])
-        self.canvas.paste(part, (x, y))
-        self.draw.rectangle((x + w - 20, y, x + w, y + size), fill=255 - c)
-        self.draw_text(x + w - 20, y, "...", c, size)
+        self.draw.text((x, y), text, fill=c, font=ImageFont.truetype("./fonts/Font.ttc", size))
 
     def draw_image(self, x: int, y: int, path: str):
         """Image must be monochrome `bmp`"""
+        # TODO: resizing
         self.canvas.paste(Image.open(path), (x, y))
 
     def full_update(self):
@@ -78,13 +74,15 @@ class MyEpd:
     def base_update(self):
         self.epd.display_Base(self.epd.getbuffer(self.canvas))
 
-    def partial_update(self, x1: int, y1: int, x2: int, y2: int):
+    def partial_update(self, x1=0, y1=0, x2:int|None=None, y2:int|None=None):
         """
         Partially update the portion of the screen between `(x1, y1)` and `(x2, y2)`.
         It only works after running `.base_update()` on the baseline image.
+        It will work with its default coordinates, just with a tiny bit more flashing.
         """
-        part = self.canvas.crop([x1, y1, x2, y2])
-        self.canvas.paste(part, (x1, y1))
+        # h,w = self.epd.width, self.epd.height # landscape
+        # part = self.canvas.crop([x1, y1, x2 or w, y2 or h])
+        # self.canvas.paste(part, (x1, y1))
         self.epd.display_Partial(self.epd.getbuffer(self.canvas))
 
     def fullscreen_image(self, path: str):
