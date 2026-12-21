@@ -12,9 +12,9 @@ class Knob():
 		
 		# Pinout
 		```
-		a G b
+		 G c
 		=====
-		 c G
+		a G b
 		```
 		`G` = ground
 		"""

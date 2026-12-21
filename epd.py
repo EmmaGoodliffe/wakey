@@ -46,6 +46,9 @@ class MyEpd:
         """
         # TODO: permit other pinouts
         self.epd = epd2in9_V2.EPD()
+        self.reset()
+        
+    def reset(self):
         self.epd.init()  # TODO: try .init_Fast
         self.clear_canvas()
 
@@ -55,9 +58,9 @@ class MyEpd:
 
     def clear(self, keep_canvas=False):
         """Clear the EPD. (Seems to struggle after partial updates)."""
-        self.epd.Clear(0xFF)
+        self.epd.Clear()
         if not keep_canvas:
-            self.clear_canvas()
+            self.reset()
         
     def draw_line(self,x1: int, y1: int, x2: int, y2: int, fill=0):
         self.draw.line((x1,y1,x2,y2),fill=fill)
@@ -86,6 +89,7 @@ class MyEpd:
         Partially update the portion of the screen between `(x1, y1)` and `(x2, y2)`.
         It only works after running `.base_update()` on the baseline image.
         It will work with its default coordinates, just with a tiny bit more flashing.
+        Afterwards, you need to run `.reset()`.
         """
         # h,w = self.epd.width, self.epd.height # landscape
         # part = self.canvas.crop([x1, y1, x2 or w, y2 or h])

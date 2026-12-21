@@ -11,7 +11,7 @@ for i in range(3):
 	y = 80
 	epd.draw_rect(x,y,x+24,y+24)
 	epd.partial_update()
-	time.sleep(2)
-epd.full_update()
+	time.sleep(1)
+epd.reset()
 epd.clear()
 epd.sleep()

@@ -71,6 +71,7 @@ class App:
         self.wakey = wakey
 
 
+
 class MenuItem:
     on_adjust: Callable[[int], None]
 
@@ -78,13 +79,13 @@ class MenuItem:
         self,
         label: str,
         value: Callable[[], str],
-        on_select: Callable[[], None] | None = None,
-        on_adjust: Callable[[int], None] | None = None,
+        on_select: Callable[[], None] = (lambda: None),
+        on_adjust: Callable[[int], None] = (lambda _:None),
     ):
         self.label = label
         self.value = value
-        self.on_select = (lambda: None) if on_select == None else on_select
-        self.on_adjust = (lambda _: None) if on_adjust == None else on_adjust
+        self.on_select = on_select
+        self.on_adjust = on_adjust
 
 
 class MenuDropdown(MenuItem):
@@ -116,41 +117,43 @@ class MenuApp(App):
         epd = self.wakey.epd
         epd.draw_text(0, 0, self.title, size=20)
         for i, item in enumerate(self.items):
-            epd.draw_text(24 + 4, 20 + 4 + (i * (12 + 4)), item.label, size=12)
+            epd.draw_text(12 + 4, 20 + 4 + (i * (12 + 4)), item.label, size=12)
             epd.draw_text(148, 20 + 4 + (i * (12 + 4)), item.value(), size=12)
-        epd.draw_image(0,36,'./icons/pointer 24x24 mono.bmp')
         epd.base_update()
-
-    def display_updated_value(self, i: int):
-        epd = self.wakey.epd
-        x1 = 148
-        y1 = 20 + 4 + (i * (24 + 4))
-        epd.draw.rectangle((x1, y1, 128, y1 + 24), fill=255)
-        epd.draw_text(x1, y1, self.items[i].value(), size=24)
-        epd.partial_update(x1, y1, 128, y1 + 24)
-
-    def focus_up(self):
-        self.focused += 1
-        self.focused = self.focused % len(self.items)
         self.display_updated_focus()
     
-    def focus_down(self):
+    def display_updated_value(self, i: int):
+        if self.wakey.app == self: # only update value if still in this app
+            epd = self.wakey.epd
+            x1 = 148
+            y1 = 20 + 4 + (i * (12 + 4))
+            epd.draw_rect(x1, y1, 296, y1 + 12, fill=255)
+            epd.draw_text(x1, y1, self.items[i].value(), size=12)
+            epd.partial_update()
+
+    def focus_up(self):
         self.focused -= 1
         self.focused = self.focused % len(self.items)
         self.display_updated_focus()
     
+    def focus_down(self):
+        self.focused += 1
+        self.focused = self.focused % len(self.items)
+        self.display_updated_focus()
+    
     def display_updated_focus(self):
-        print(self.focused, 'focused')
         epd = self.wakey.epd
-        epd.draw.rectangle((0, 20, 24, 128), fill=255)
-        epd.draw_image(0, 20 + 4 + (self.focused * (24 + 4)), "./icons/pointer 24x24 mono.bmp")
-        epd.partial_update(0, 0, 24, 128)
+        epd.draw.rectangle((0, 20, 12, 128), fill=255)
+        epd.draw_image(0, 20 + 4 + (self.focused * (12 + 4)), "./icons/pointer 12x12 mono.bmp")
+        epd.partial_update()
 
     def adjust_up(self):
+        print('adjusting up')
         self.items[self.focused].on_adjust(1)
         self.display_updated_value(self.focused)
 
     def adjust_down(self):
+        print('adjusting down')
         self.items[self.focused].on_adjust(-1)
         self.display_updated_value(self.focused)
 
@@ -167,7 +170,7 @@ class AppList(MenuApp):
             "Apps",
             [
                 MenuItem("Home", lambda: "", lambda: wakey.open_app(HomeApp)),
-                # MenuItem("Scheduler", lambda: "", lambda: wakey.open_app(SchedulerApp)),
+                MenuItem("Scheduler", lambda: "", lambda: wakey.open_app(HomeApp)),
                 MenuItem("Settings", lambda: "", lambda: wakey.open_app(SettingsApp)),
                 # TODO: bed calibrator
             ],
@@ -177,7 +180,11 @@ class AppList(MenuApp):
 class SettingsApp(MenuApp):
     def __init__(self, wakey: Wakey):
         def adjust_volume(steps: int):
-            self.wakey.volume += steps
+            wakey.volume += steps
+        
+        def refresh():
+            wakey.refresh()
+            wakey.open_app(HomeApp)
 
         super().__init__(
             wakey,
@@ -185,7 +192,8 @@ class SettingsApp(MenuApp):
             [
                 MenuItem("volume", lambda: str(self.wakey.volume), lambda: None, adjust_volume),
                 MenuDropdown("postcode", ["SW7 4HJ", "GL7 5RP", "OX1 3BH", "CB2 1RF"]),
-                MenuItem("refresh", lambda: "", self.wakey.refresh),
+                MenuItem("refresh", lambda: "", refresh),
+                MenuItem("home", lambda: "", refresh),
             ],
         )
 
@@ -219,7 +227,7 @@ class HomeApp(App):
             y = pad + i * (dim + spacing)
             epd.draw_image(x, y, f"./icons/{icon} 24x24 mono.bmp")
             epd.draw_text(x - 32, y + 4, annotations[i], size=dim // 2)
-        epd.draw.line((216, 0, 216, h))
+        epd.draw.line((224, 0, 224, h))
         event = self.wakey.next_event
         if event != None:  # event
             y = pad
@@ -272,7 +280,7 @@ class Wakey:
         self.open_app(HomeApp)
         for i in range(10):  # TODO: continue indefinitely
             now = datetime.now()
-            self.refresh()
+            if i > 0: self.refresh()
             if self.next_event == None:  # if there are no upcoming events, sleep
                 sleep_mins(self.max_mins_until_refresh())
             else:
@@ -310,7 +318,8 @@ class Wakey:
         if self.app: self.app.on_refresh()
 
     def open_app(self, ChosenApp: type[App]):
-        self.epd.clear_canvas()
+        print('opening', ChosenApp)
+        self.epd.reset()
         self.app = ChosenApp(self)
         self.app.open()
 
