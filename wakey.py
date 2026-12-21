@@ -1,5 +1,9 @@
+from __future__ import annotations
+
 from datetime import date, datetime, timedelta
 from epd import MyEpd
+from gpiozero import Button
+from knob import Knob
 from requests import get
 from time import sleep
 from typing import Callable, Literal, Sequence, TypeVar
@@ -19,8 +23,8 @@ def first(xs: Sequence[T]):
 
 def sleep_mins(mins: float):
     """same as `sleep(secs * 60)` except a `KeyboardInterrupt` will work"""
-    print(f"😴 sleeping for {mins} mins")
-    secs = mins * 1  # TODO: 1 |-> 60
+    print(f"😴 sleeping for {mins:.2f} mins")
+    secs = mins * 60
     start = datetime.now()
     try:
         if secs < 2:
@@ -62,21 +66,9 @@ class ManualAlarm:
 class App:
     open: Callable[[], None]
     on_refresh: Callable[[], None]
-    on_left_knob_twist: Callable[[int], None]
-    on_right_knob_twist: Callable[[int], None]
-    on_left_knob_press: Callable[[], None]
-    on_right_knob_press: Callable[[], None]
-    on_snooze: Callable[[], None]
 
     def __init__(self, wakey: Wakey):
         self.wakey = wakey
-        self.open = lambda: error(f"no open method in {type(self)} app")
-        self.on_refresh = lambda: error(f"no refresh functionality in {type(self)} app")
-        self.on_left_knob_twist = lambda _: error(f"no left knob functionality in {type(self)} app")
-        self.on_right_knob_twist = lambda _: error(f"no right knob functionality in {type(self)} app")
-        self.on_left_knob_press = lambda: error(f"no left press functionality in {type(self)} app")
-        self.on_right_knob_press = lambda: error(f"no right press functionality in {type(self)} app")
-        self.on_snooze = lambda: error(f"no snooze functionality in {type(self)} app")
 
 
 class MenuItem:
@@ -113,40 +105,57 @@ class MenuApp(App):
         self.items = items
         self.focused = 0
         self.on_refresh = lambda: None
-        self.on_snooze = lambda: None
+        self.wakey.left_knob.rotor.when_rotated_clockwise = self.focus_down
+        self.wakey.left_knob.rotor.when_rotated_counter_clockwise = self.focus_up
+        self.wakey.left_knob.button.when_pressed = self.select
+        self.wakey.right_knob.rotor.when_rotated_clockwise = self.adjust_up
+        self.wakey.right_knob.rotor.when_rotated_counter_clockwise = self.adjust_down
+        self.wakey.right_knob.button.when_pressed = self.select
 
     def open(self):
         epd = self.wakey.epd
-        epd.draw_text(0, 0, self.title, size=36)
+        epd.draw_text(0, 0, self.title, size=20)
         for i, item in enumerate(self.items):
-            epd.draw_text(24 + 4, 36 + 4 + (i * (24 + 4)), item.label, size=24)
-            epd.draw_text(148, 36 + 4 + (i * (24 + 4)), item.value(), size=24)
+            epd.draw_text(24 + 4, 20 + 4 + (i * (12 + 4)), item.label, size=12)
+            epd.draw_text(148, 20 + 4 + (i * (12 + 4)), item.value(), size=12)
+        epd.draw_image(0,36,'./icons/pointer 24x24 mono.bmp')
         epd.base_update()
 
     def display_updated_value(self, i: int):
         epd = self.wakey.epd
         x1 = 148
-        y1 = 36 + 4 + (i * (24 + 4))
+        y1 = 20 + 4 + (i * (24 + 4))
         epd.draw.rectangle((x1, y1, 128, y1 + 24), fill=255)
         epd.draw_text(x1, y1, self.items[i].value(), size=24)
         epd.partial_update(x1, y1, 128, y1 + 24)
 
-    def on_left_knob_twist(self, steps):
-        self.focused += steps
+    def focus_up(self):
+        self.focused += 1
+        self.focused = self.focused % len(self.items)
+        self.display_updated_focus()
+    
+    def focus_down(self):
+        self.focused -= 1
+        self.focused = self.focused % len(self.items)
+        self.display_updated_focus()
+    
+    def display_updated_focus(self):
+        print(self.focused, 'focused')
         epd = self.wakey.epd
-        epd.draw.rectangle((0, 0, 24, 128), fill=255)
-        epd.draw_image(0, 36 + 4 + (self.focused * (24 + 4)), "./icons/pointer 24x24 mono.bmp")
+        epd.draw.rectangle((0, 20, 24, 128), fill=255)
+        epd.draw_image(0, 20 + 4 + (self.focused * (24 + 4)), "./icons/pointer 24x24 mono.bmp")
         epd.partial_update(0, 0, 24, 128)
 
-    def on_right_knob_twist(self, steps):
-        self.items[self.focused].on_adjust(steps)
+    def adjust_up(self):
+        self.items[self.focused].on_adjust(1)
         self.display_updated_value(self.focused)
 
-    def on_left_knob_press(self):
-        self.items[self.focused].on_select()
+    def adjust_down(self):
+        self.items[self.focused].on_adjust(-1)
         self.display_updated_value(self.focused)
 
-    def on_right_knob_press(self):
+
+    def select(self):
         self.items[self.focused].on_select()
         self.display_updated_value(self.focused)
 
@@ -184,13 +193,20 @@ class SettingsApp(MenuApp):
 class HomeApp(App):
     def __init__(self, wakey: Wakey):
         super().__init__(wakey)
+        open_app_list = lambda: wakey.open_app(AppList)
+        wakey.left_knob.rotor.when_rotated_clockwise = open_app_list
+        wakey.left_knob.rotor.when_rotated_counter_clockwise = open_app_list
+        wakey.left_knob.button.when_pressed = open_app_list
+        wakey.right_knob.rotor.when_rotated_clockwise = open_app_list
+        wakey.right_knob.rotor.when_rotated_counter_clockwise = open_app_list
+        wakey.right_knob.button.when_pressed = open_app_list
 
     def open(self):
         icons = ["bed", "alarm", "refresh", "rain"]
         annotations = [
             "",
             "" if self.wakey.alarm_time == None else self.wakey.alarm_time.strftime("%H:%M"),
-            self.wakey.last_refresh.strftime("%H:%M"),
+            "" if self.wakey.last_refresh == None else self.wakey.last_refresh.strftime("%H:%M"),
             "" if self.wakey.rain_time == None else self.wakey.rain_time.strftime("%H:%M"),
         ]
         epd = self.wakey.epd
@@ -207,8 +223,8 @@ class HomeApp(App):
         event = self.wakey.next_event
         if event != None:  # event
             y = pad
-            epd.draw_text(pad, y, event["start"], size=24)
-            y += 24
+            epd.draw_text(pad, y, datetime.strptime(event["start"], "%Y-%m-%dT%H:%M:%S.%fZ").strftime('%H:%M'), size=16)
+            y += 16
             epd.draw_text(pad, y, event["title"], size=36)
             y += 36 + 4
             epd.draw_image(pad, y, "./icons/directions 24x24 mono.bmp")
@@ -217,33 +233,18 @@ class HomeApp(App):
             y += 12 + 8
             epd.draw_text(pad, y, event["description"], size=12)
         epd.full_update()
-        epd.sleep()
 
     def on_refresh(self):
         self.open()
 
-    def on_left_knob_twist(self, steps):
-        self.wakey.open_app(AppList)
-
-    def on_right_knob_twist(self, steps):
-        self.wakey.open_app(AppList)
-
-    def on_left_knob_press(self):
-        self.wakey.open_app(AppList)
-
-    def on_right_knob_press(self):
-        self.wakey.open_app(AppList)
 
 
 class Wakey:
     # state
-    rain_time: datetime | None
     in_bed: bool
     snoozed: bool
     # next event & alarm
     next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None
-    alarm_time: datetime | None  # time of next alarm
-    last_alarmed_day: date | None
     # scheduling settings
     auto_alarm: bool  # whether to automatically alarm from calendar (unless silenced)
     auto_alarm_silent_until: datetime | None
@@ -252,11 +253,23 @@ class Wakey:
     # other settings
     postcode: str | None
 
-    def __init__(self):
-        self.epd = MyEpd()
-        self.app = HomeApp(self)
+    def __init__(self, left_knob: Knob, right_knob: Knob, snooze: Button):
+        # Defaults
         self.volume = 50
-
+        self.alarm_time: datetime | None = None
+        self.last_alarmed_day : date | None = None
+        self.rain_time: datetime | None = None
+        # Inputs
+        self.left_knob = left_knob
+        self.right_knob = right_knob
+        self.snooze = snooze
+        # Outputs
+        self.epd = MyEpd()
+        
+        # Start
+        self.app = None
+        self.refresh()
+        self.open_app(HomeApp)
         for i in range(10):  # TODO: continue indefinitely
             now = datetime.now()
             self.refresh()
@@ -281,19 +294,23 @@ class Wakey:
 
     def refresh(self):
         """refresh calendar and weather"""
-        self.last_refresh = datetime.now()
-        response = get(
-            "https://script.google.com/macros/s/AKfycbw1DcOFfDlzauCE_aGuxveMv6iR2EiAZCOYfDwESsR5WJqIkM2xGrKtCm9v-cV_1o_wBw/exec"
-        )
-        events = response.json()
-        start_times = [ev["start"] for ev in events]
-        pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
-        next_time = sorted(pos_start_times)[0]
-        self.next_event = first([ev for ev in events if ev["start"] == next_time])
+        now = datetime.now()
+        # ~ self.last_refresh = datetime.now()
+        # ~ response = get(
+            # ~ "https://script.google.com/macros/s/AKfycbw1DcOFfDlzauCE_aGuxveMv6iR2EiAZCOYfDwESsR5WJqIkM2xGrKtCm9v-cV_1o_wBw/exec"
+        # ~ )
+        # ~ events = response.json()
+        # ~ start_times = [ev["start"] for ev in events]
+        # ~ pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
+        # ~ next_time = sorted(pos_start_times)[0]
+        # ~ self.next_event = first([ev for ev in events if ev["start"] == next_time])
+        self.next_event = {'title': 'Fake', 'start': '2026-12-21T18:00:00.0Z', 'location': '?', 'description': '...'}
         print("🌐 refreshed")
-        self.app.on_refresh()
+        self.last_refresh = now
+        if self.app: self.app.on_refresh()
 
     def open_app(self, ChosenApp: type[App]):
+        self.epd.clear_canvas()
         self.app = ChosenApp(self)
         self.app.open()
 
@@ -308,3 +325,5 @@ class Wakey:
 
     def alarm(self):
         print("⏰ ALARM!")
+
+wakey = Wakey(Knob(2,3,4), Knob(5,6,13), Button(26))

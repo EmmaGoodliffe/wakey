@@ -3,23 +3,13 @@ from PIL import Image, ImageDraw, ImageFont
 from typing import Literal
 from waveshare_epd import epd2in9_V2
 
-#  EPD - pi
-#  VCC - 3.3V (1)
-#  GND - GND (6)
-#  DIN - MOSI (19)
-#  CLK - CLK (23)
-#   CS - CS0 (24)
-#   DC - GPIO25 (22)
-#  RST - GPIO17 (11)
-# BUSY - GPIO24 (18)
-
 
 class MyEpd:
     def __init__(self) -> None:
         """
         # Landscape 2.9inch, 296x128 E-Paper display
 
-        Only black & white currently available; no 4-grey.
+        Only black & white currently implemented; no 4-grey.
 
         ## Drawing
         After drawing, run `.full_update()` to see the changes.
@@ -39,9 +29,27 @@ class MyEpd:
         - `.draw.rectangle((x, y, x2, y2), fill=0)`
         - `.draw.arc((?, ?, ?, ?), 0, 360, fill=0)`
         - `.draw.chord((?, ?, ?, ?), 0, 360, fill=0)`
+        
+        ## Pinout
+        
+        ```
+         EPD - pi
+         VCC - 3.3V (1)
+         GND - GND (6)
+         DIN - MOSI (19)
+         CLK - CLK (23)
+          CS - CS0 (24)
+          DC - GPIO25 (22)
+         RST - GPIO17 (11)
+        BUSY - GPIO24 (18)
+        ```
         """
+        # TODO: permit other pinouts
         self.epd = epd2in9_V2.EPD()
         self.epd.init()  # TODO: try .init_Fast
+        self.clear_canvas()
+
+    def clear_canvas(self):
         self.canvas = Image.new("1", (self.epd.height, self.epd.width), 255)
         self.draw = ImageDraw.Draw(self.canvas)
 
@@ -49,8 +57,7 @@ class MyEpd:
         """Clear the EPD. (Seems to struggle after partial updates)."""
         self.epd.Clear(0xFF)
         if not keep_canvas:
-            self.canvas = Image.new("1", (self.epd.height, self.epd.width), 255)
-            self.draw = ImageDraw.Draw(self.canvas)
+            self.clear_canvas()
         
     def draw_line(self,x1: int, y1: int, x2: int, y2: int, fill=0):
         self.draw.line((x1,y1,x2,y2),fill=fill)
