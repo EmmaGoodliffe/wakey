@@ -1,8 +1,22 @@
 from __future__ import annotations
+from scheduler import SchedulerApp
+from settings import SettingsApp
+from menu import MenuApp, MenuItem, MenuDropdown
 from app import App
 from datetime import datetime
-from menu import AppList
 
+
+class AppList(MenuApp):
+    def __init__(self, wakey: Wakey):
+        super().__init__(
+            wakey,
+            "Apps",
+            [
+                MenuItem("Scheduler", on_select=lambda: wakey.open_app(SchedulerApp)),
+                MenuItem("Settings", on_select=lambda: wakey.open_app(SettingsApp)),
+                # TODO: bed calibrator
+            ],
+        )
 
 class HomeApp(App):
     def __init__(self, wakey: Wakey):
@@ -49,6 +63,3 @@ class HomeApp(App):
 
     def on_refresh(self):
         self.open()
-
-
-from wakey import Wakey

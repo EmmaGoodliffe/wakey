@@ -1,7 +1,9 @@
 from __future__ import annotations
-from home import HomeApp
 from menu import MenuApp, MenuDropdown, MenuItem
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from main import Wakey
 
 class SettingsApp(MenuApp):
     def __init__(self, wakey: Wakey):
@@ -10,7 +12,6 @@ class SettingsApp(MenuApp):
 
         def refresh():
             wakey.refresh()
-            wakey.open_app(HomeApp)
 
         super().__init__(
             wakey,
@@ -27,4 +28,4 @@ class SettingsApp(MenuApp):
         )
 
 
-from wakey import Wakey
+

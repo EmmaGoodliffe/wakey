@@ -1,5 +1,8 @@
 from __future__ import annotations
-from typing import Callable
+from typing import Callable, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from main import Wakey
 
 
 class App:
@@ -9,5 +12,3 @@ class App:
     def __init__(self, wakey: Wakey):
         self.wakey = wakey
 
-
-from wakey import Wakey

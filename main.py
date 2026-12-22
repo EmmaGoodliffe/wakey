@@ -1,7 +1,7 @@
 from __future__ import annotations
-from apps.app import App
-from apps.home import HomeApp
-from apps.scheduler import ManualAlarm
+from app import App
+from applist import HomeApp
+from scheduler import ManualAlarm
 from datetime import date, datetime, timedelta
 from epd import MyEpd
 from gpiozero import Button
@@ -78,6 +78,9 @@ class Wakey:
         self.epd.reset()
         self.app = ChosenApp(self)
         self.app.open()
+
+    def open_home_app(self):
+        self.open_app(HomeApp)
 
     def is_auto_alarm_silenced(self):
         return self.auto_alarm_silent_until != None and datetime.now().date() <= self.auto_alarm_silent_until

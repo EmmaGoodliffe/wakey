@@ -1,9 +1,9 @@
 from __future__ import annotations
+from typing import Callable, TYPE_CHECKING
 from app import App
-from home import HomeApp
-from scheduler import SchedulerApp
-from settings import SettingsApp
-from typing import Callable
+
+if TYPE_CHECKING:
+    from main import Wakey
 
 
 class MenuItem:
@@ -35,10 +35,10 @@ class MenuDropdown(MenuItem):
 
 
 class MenuApp(App):
-    def __init__(self, wakey: Wakey, title: str, items: list[MenuItem]):
+    def __init__(self, wakey: MenuWakey, title: str, items: list[MenuItem]):
         super().__init__(wakey)
         self.title = title
-        self.items = items + [MenuItem("↪ Home", on_select=lambda: wakey.open_app(HomeApp))]
+        self.items = items + [MenuItem("↪ Home", on_select=wakey.open_home_app)]
         self.focused = 0
         self.on_refresh = lambda: None
         self.wakey.left_knob.after_rotation = self.move_focus
@@ -82,19 +82,3 @@ class MenuApp(App):
     def select(self):
         self.items[self.focused].on_select()
         self.display_updated_value(self.focused)
-
-
-class AppList(MenuApp):
-    def __init__(self, wakey: Wakey):
-        super().__init__(
-            wakey,
-            "Apps",
-            [
-                MenuItem("Scheduler", on_select=lambda: wakey.open_app(SchedulerApp)),
-                MenuItem("Settings", on_select=lambda: wakey.open_app(SettingsApp)),
-                # TODO: bed calibrator
-            ],
-        )
-
-
-from wakey import Wakey
