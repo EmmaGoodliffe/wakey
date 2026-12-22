@@ -1,9 +1,9 @@
 from __future__ import annotations
 from app import App
-from applist import HomeApp
 from datetime import date, datetime, timedelta
 from epd import MyEpd
 from gpiozero import Button
+from home import HomeApp
 from knob import DebouncedKnob
 from scheduler import ManualAlarm
 from typing import Literal
