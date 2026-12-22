@@ -90,7 +90,8 @@ class MyEpd:
         It will work with its default coordinates, just with a tiny bit more flashing.
         Afterwards, you need to run `.reset()`.
         """
-        h,w = self.epd.width, self.epd.height # landscape
+        print("***partial***")
+        h, w = self.epd.width, self.epd.height  # landscape
         part = self.canvas.crop([x1, y1, x2 or w, y2 or h])
         self.canvas.paste(part, (x1, y1))
         self.epd.display_Partial(self.epd.getbuffer(self.canvas))
