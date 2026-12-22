@@ -45,22 +45,23 @@ def error(message: str):
 
 
 class DailyTime:
-    def __init__(self, hour: int, min: int):
+    def __init__(self, hour: int, mins: int):
         if hour > 23:
             raise Exception(f"can't have time with hour {hour}")
-        if min > 59:
-            raise Exception(f"can't have time with min {min}")
+        if mins > 59:
+            raise Exception(f"can't have time with min {mins}")
         self.hour = hour
-        self.min = min
+        self.mins = mins
 
     def __repr__(self) -> str:
-        return str(self.hour).rjust(2, "0") + ":" + str(self.min).rjust(2, "0")
+        return str(self.hour).rjust(2, "0") + ":" + str(self.mins).rjust(2, "0")
 
 
 class ManualAlarm:
-    def __init__(self, time: DailyTime, trigger: Callable[[], bool]):
+    def __init__(self, time: DailyTime, trigger_day: str):
+        self.active = True
         self.time = time
-        self.trigger = trigger
+        self.trigger_day = trigger_day
 
 
 class App:
@@ -89,12 +90,13 @@ class MenuItem:
 
 
 class MenuDropdown(MenuItem):
-    def __init__(self, label: str, options: list[str]):
+    def __init__(self, label: str, options: list[str], on_choose: Callable[[int, str], None]):
         self.selected = 0
 
         def adjust(steps):
             self.selected += steps
             self.selected = self.selected % len(options)
+            on_choose(self.selected, options[self.selected])
 
         super().__init__(label, lambda: options[self.selected], on_adjust=adjust)
 
@@ -103,7 +105,7 @@ class MenuApp(App):
     def __init__(self, wakey: Wakey, title: str, items: list[MenuItem]):
         super().__init__(wakey)
         self.title = title
-        self.items = items + [MenuItem('Home', on_select=lambda: wakey.open_app(HomeApp))]
+        self.items = items + [MenuItem('↪ Home', on_select=lambda: wakey.open_app(HomeApp))]
         self.focused = 0
         self.on_refresh = lambda: None
         self.wakey.left_knob.after_rotation = self.move_focus
@@ -155,7 +157,6 @@ class AppList(MenuApp):
             wakey,
             "Apps",
             [
-                MenuItem("Home", on_select=lambda: wakey.open_app(HomeApp)),
                 MenuItem("Scheduler", on_select=lambda:wakey.open_app(SchedulerApp)),
                 MenuItem("Settings", on_select=lambda: wakey.open_app(SettingsApp)),
                 # TODO: bed calibrator
@@ -192,6 +193,50 @@ class AutoSchedulerApp(MenuApp):
             MenuItem('Silence auto alarm', lambda: 'never' if wakey.auto_alarm_silent_until == None else ('until ' + wakey.auto_alarm_silent_until.strftime("%d %h %Y")), toggle_auto_alarm_silent, adjust_auto_alarm_silent), 
         ])
 
+class ManualSchedulerApp(MenuApp):
+    def __init__(self, wakey: Wakey):
+        # wakey.manual_alarms have time (DailyTime), trigger (function)
+        
+        def add_alarm():
+            wakey.manual_alarms.append(ManualAlarm(DailyTime(8,0),'every day'))
+            wakey.editing_manual_alarm = len(wakey.manual_alarms)-1
+            wakey.open_app(EditManualAlarmApp)
+        
+        def edit_alarm(i: int):
+            wakey.editing_manual_alarm = i
+            wakey.open_app(EditManualAlarmApp)
+        
+        super().__init__(wakey, 'Manual alarm scheduler', [
+            MenuItem('+ Add alarm', on_select=add_alarm)
+        ] + [MenuItem(f'Alarm {i} ({alarm.time})', on_select=lambda: edit_alarm(i)) for i, alarm in enumerate(wakey.manual_alarms)])
+
+
+class EditManualAlarmApp(MenuApp):
+    def __init__(self,wakey:Wakey):
+        this_alarm = wakey.manual_alarms[wakey.editing_manual_alarm]
+        
+        def toggle_active():
+            this_alarm.active = not this_alarm.active
+        
+        def inc_mins():
+            this_alarm.time.mins = (this_alarm.time.mins + 15) % 60
+        
+        def adjust_hours(steps):
+            this_alarm.time.hour = (this_alarm.time.hour + steps) % 24
+        
+        def delete_alarm():
+            wakey.manual_alarms = [alarm for j, alarm in enumerate(wakey.manual_alarms) if j != wakey.editing_manual_alarm]
+            wakey.open_app(ManualSchedulerApp)
+        
+        def adjust_trigger_day(i, trigger_day):
+            print('new trigger day', trigger_day)
+        
+        super().__init__(wakey, 'Alarm editor', [
+            MenuItem('active', lambda:'on' if this_alarm.active else 'off', toggle_active, lambda _: toggle_active()),
+            MenuItem('time', lambda: str(this_alarm.time), inc_mins, adjust_hours),
+            MenuDropdown('day',['every day','Mon','Tue','Wed','Thu','Fri','Sat','Sun'],adjust_trigger_day),
+            MenuItem('delete', on_select=delete_alarm),
+        ])
 
 class SettingsApp(MenuApp):
     def __init__(self, wakey: Wakey):
@@ -267,7 +312,6 @@ class Wakey:
     # next event & alarm
     next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None
     # scheduling settings
-    manual_alarms: list[ManualAlarm]
     fallback_alarm_time: DailyTime  # time at which to alarm if none explicitly set
     # other settings
     postcode: str | None
@@ -278,8 +322,11 @@ class Wakey:
         self.alarm_time: datetime | None = None
         self.last_alarmed_day : date | None = None
         self.rain_time: datetime | None = None
+        # Scheduling
         self.auto_alarm= True  # whether to automatically alarm from calendar (unless silenced)
         self.auto_alarm_silent_until: date | None = None
+        self.manual_alarms: list[ManualAlarm] = []
+        self.editing_manual_alarm : int|None = None # index of manual alarm currently being edited
         # Inputs
         self.left_knob = left_knob
         self.right_knob = right_knob
