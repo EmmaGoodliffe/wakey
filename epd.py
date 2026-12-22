@@ -60,7 +60,7 @@ class MyEpd:
         """Clear the EPD. (Seems to struggle after partial updates)."""
         self.epd.Clear()
         if not keep_canvas:
-            self.reset()
+            self.clear_canvas()
         
     def draw_line(self,x1: int, y1: int, x2: int, y2: int, fill=0):
         self.draw.line((x1,y1,x2,y2),fill=fill)

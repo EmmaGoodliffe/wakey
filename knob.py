@@ -23,7 +23,7 @@ class Knob():
 		`G` = ground
 		"""
 		self.rotor = RotaryEncoder(a, b)
-		self.button = Button(c,bounce_time=0.05)
+		self.button = Button(c,bounce_time=0.1)
 
 class DebouncedKnob(Knob):
 	def __init__(self, a: int, b: int, c: int):
