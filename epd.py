@@ -1,4 +1,5 @@
 from PIL import Image, ImageDraw, ImageFont
+import time
 from waveshare_epd import epd2in9_V2
 
 
@@ -44,6 +45,7 @@ class MyEpd:
         ```
         """
         # TODO: permit other pinouts
+        self.updating = False
         self.epd = epd2in9_V2.EPD()
         self.reset()
 
@@ -78,10 +80,18 @@ class MyEpd:
         self.canvas.paste(Image.open(path), (x, y))
 
     def full_update(self):
+        while self.updating:
+            time.sleep(0.1)
+        self.updating = True
         self.epd.display(self.epd.getbuffer(self.canvas))
+        self.updating = False
 
     def base_update(self):
+        while self.updating:
+            time.sleep(0.1)
+        self.updating = True
         self.epd.display_Base(self.epd.getbuffer(self.canvas))
+        self.updating = False
 
     def partial_update(self, x1=0, y1=0, x2: int | None = None, y2: int | None = None):
         """
@@ -90,11 +100,14 @@ class MyEpd:
         It will work with its default coordinates, just with a tiny bit more flashing.
         Afterwards, you need to run `.reset()`.
         """
-        print("***partial***")
+        while self.updating:
+            time.sleep(0.1)
+        self.updating = True
         h, w = self.epd.width, self.epd.height  # landscape
         part = self.canvas.crop([x1, y1, x2 or w, y2 or h])
         self.canvas.paste(part, (x1, y1))
         self.epd.display_Partial(self.epd.getbuffer(self.canvas))
+        self.updating = False
 
     def fullscreen_image(self, path: str):
         self.epd.display(self.epd.getbuffer(Image.open(path)))

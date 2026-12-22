@@ -48,7 +48,9 @@ class DebouncedKnob(Knob):
 
         @debounce(0.1)
         async def when_rotated():
-            self.after_rotation(self.rotor.steps)
+            steps= self.rotor.steps + 0
+            print('after rotation', steps)
             self.rotor.steps = 0
+            self.after_rotation(steps)
 
         self.rotor.when_rotated = when_rotated
