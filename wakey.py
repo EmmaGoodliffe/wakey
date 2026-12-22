@@ -44,33 +44,12 @@ def error(message: str):
     raise Exception(message)
 
 
-class DailyTime:
-    def __init__(self, hour: int, mins: int):
-        if hour > 23:
-            raise Exception(f"can't have time with hour {hour}")
-        if mins > 59:
-            raise Exception(f"can't have time with min {mins}")
-        self.hour = hour
-        self.mins = mins
-
-    def __repr__(self) -> str:
-        return str(self.hour).rjust(2, "0") + ":" + str(self.mins).rjust(2, "0")
-
-
-class ManualAlarm:
-    def __init__(self, time: DailyTime, trigger_day: str):
-        self.active = True
-        self.time = time
-        self.trigger_day = trigger_day
-
-
 class App:
     open: Callable[[], None]
     on_refresh: Callable[[], None]
 
     def __init__(self, wakey: Wakey):
         self.wakey = wakey
-
 
 
 class MenuItem:
@@ -81,7 +60,7 @@ class MenuItem:
         label: str,
         value: Callable[[], str] = (lambda: ""),
         on_select: Callable[[], None] = (lambda: None),
-        on_adjust: Callable[[int], None] = (lambda _:None),
+        on_adjust: Callable[[int], None] = (lambda _: None),
     ):
         self.label = label
         self.value = value
@@ -105,7 +84,7 @@ class MenuApp(App):
     def __init__(self, wakey: Wakey, title: str, items: list[MenuItem]):
         super().__init__(wakey)
         self.title = title
-        self.items = items + [MenuItem('↪ Home', on_select=lambda: wakey.open_app(HomeApp))]
+        self.items = items + [MenuItem("↪ Home", on_select=lambda: wakey.open_app(HomeApp))]
         self.focused = 0
         self.on_refresh = lambda: None
         self.wakey.left_knob.after_rotation = self.move_focus
@@ -121,9 +100,9 @@ class MenuApp(App):
             epd.draw_text(148, 20 + 4 + (i * (12 + 4)), item.value(), size=12)
         epd.base_update()
         self.display_updated_focus()
-    
+
     def display_updated_value(self, i: int):
-        if self.wakey.app == self: # only update value if still in this app
+        if self.wakey.app == self:  # only update value if still in this app
             epd = self.wakey.epd
             x1 = 148
             y1 = 20 + 4 + (i * (12 + 4))
@@ -135,7 +114,7 @@ class MenuApp(App):
         self.focused += steps
         self.focused = self.focused % len(self.items)
         self.display_updated_focus()
-    
+
     def display_updated_focus(self):
         epd = self.wakey.epd
         epd.draw.rectangle((0, 20, 12, 128), fill=255)
@@ -157,92 +136,160 @@ class AppList(MenuApp):
             wakey,
             "Apps",
             [
-                MenuItem("Scheduler", on_select=lambda:wakey.open_app(SchedulerApp)),
+                MenuItem("Scheduler", on_select=lambda: wakey.open_app(SchedulerApp)),
                 MenuItem("Settings", on_select=lambda: wakey.open_app(SettingsApp)),
                 # TODO: bed calibrator
             ],
         )
 
+
 class SchedulerApp(MenuApp):
     def __init__(self, wakey: Wakey):
-        super().__init__(wakey, 'Alarm scheduler', [
-            MenuItem('Auto (calendar)', on_select=lambda:wakey.open_app(AutoSchedulerApp)),
-            MenuItem('Manual', on_select=lambda:wakey.open_app(ManualSchedulerApp)),
-        ])
+        super().__init__(
+            wakey,
+            "Alarm scheduler",
+            [
+                MenuItem("Auto (calendar)", on_select=lambda: wakey.open_app(AutoSchedulerApp)),
+                MenuItem("Manual", on_select=lambda: wakey.open_app(ManualSchedulerApp)),
+            ],
+        )
+
 
 class AutoSchedulerApp(MenuApp):
     def __init__(self, wakey: Wakey):
         def toggle_auto_alarm():
-            wakey.auto_alarm = not wakey.auto_alarm
-        
+            wakey.auto_alarm_active = not wakey.auto_alarm_active
+
         def toggle_auto_alarm_silent():
             if wakey.auto_alarm_silent_until == None:
                 wakey.auto_alarm_silent_until = datetime.now().date()
             else:
                 wakey.auto_alarm_silent_until = None
-        
+
         def adjust_auto_alarm_silent(steps):
             if wakey.auto_alarm_silent_until == None:
                 wakey.auto_alarm_silent_until = datetime.now().date() + timedelta(days=steps)
             else:
                 wakey.auto_alarm_silent_until += timedelta(days=steps)
-            print('silent until', wakey.auto_alarm_silent_until)
-        
-        super().__init__(wakey, 'Auto alarm scheduler', [
-            MenuItem('Auto alarm', lambda: 'on' if wakey.auto_alarm else 'off', toggle_auto_alarm, lambda _:toggle_auto_alarm()),
-            MenuItem('Silence auto alarm', lambda: 'never' if wakey.auto_alarm_silent_until == None else ('until ' + wakey.auto_alarm_silent_until.strftime("%d %h %Y")), toggle_auto_alarm_silent, adjust_auto_alarm_silent), 
-        ])
+            print("silent until", wakey.auto_alarm_silent_until)
+
+        super().__init__(
+            wakey,
+            "Auto alarm scheduler",
+            [
+                MenuItem(
+                    "Auto alarm",
+                    lambda: "on" if wakey.auto_alarm_active else "off",
+                    toggle_auto_alarm,
+                    lambda _: toggle_auto_alarm(),
+                ),
+                MenuItem(
+                    "Silence auto alarm",
+                    lambda: (
+                        "never"
+                        if wakey.auto_alarm_silent_until == None
+                        else ("until " + wakey.auto_alarm_silent_until.strftime("%d %h %Y"))
+                    ),
+                    toggle_auto_alarm_silent,
+                    adjust_auto_alarm_silent,
+                ),
+            ],
+        )
+
+
+class DailyTime:
+    def __init__(self, hour: int, mins: int):
+        if hour > 23:
+            raise Exception(f"can't have time with hour {hour}")
+        if mins > 59:
+            raise Exception(f"can't have time with min {mins}")
+        self.hour = hour
+        self.mins = mins
+
+    def __repr__(self) -> str:
+        return str(self.hour).rjust(2, "0") + ":" + str(self.mins).rjust(2, "0")
+
+    def to_dt(self):
+        return datetime.now().replace(hour=self.hour, minute=self.mins)
+
+
+class ManualAlarm:
+    def __init__(self, time: DailyTime, trigger_day: str):
+        self.active = True
+        self.time = time
+        self.trigger_day = trigger_day
+
+    def is_triggered(self):
+        if self.trigger_day == "every day":
+            return True
+        return self.trigger_day == datetime.now().strftime("%a")
+
 
 class ManualSchedulerApp(MenuApp):
     def __init__(self, wakey: Wakey):
-        # wakey.manual_alarms have time (DailyTime), trigger (function)
-        
         def add_alarm():
-            wakey.manual_alarms.append(ManualAlarm(DailyTime(8,0),'every day'))
-            wakey.editing_manual_alarm = len(wakey.manual_alarms)-1
+            wakey.manual_alarms.append(ManualAlarm(DailyTime(8, 0), "every day"))
+            wakey.editing_manual_alarm = len(wakey.manual_alarms) - 1
             wakey.open_app(EditManualAlarmApp)
-        
+
         def edit_alarm(i: int):
             wakey.editing_manual_alarm = i
             wakey.open_app(EditManualAlarmApp)
-        
-        super().__init__(wakey, 'Manual alarm scheduler', [
-            MenuItem('+ Add alarm', on_select=add_alarm)
-        ] + [MenuItem(f'Alarm {i} ({alarm.time})', on_select=lambda: edit_alarm(i)) for i, alarm in enumerate(wakey.manual_alarms)])
+
+        super().__init__(
+            wakey,
+            "Manual alarm scheduler",
+            [MenuItem("+ Add alarm", on_select=add_alarm)]
+            + [
+                MenuItem(f"Alarm {i} ({alarm.time})", on_select=lambda: edit_alarm(i))
+                for i, alarm in enumerate(wakey.manual_alarms)
+            ],
+        )
 
 
 class EditManualAlarmApp(MenuApp):
-    def __init__(self,wakey:Wakey):
+    def __init__(self, wakey: Wakey):
+        if wakey.editing_manual_alarm == None:
+            raise Exception("not editing anything")
         this_alarm = wakey.manual_alarms[wakey.editing_manual_alarm]
-        
+
         def toggle_active():
             this_alarm.active = not this_alarm.active
-        
+
         def inc_mins():
             this_alarm.time.mins = (this_alarm.time.mins + 15) % 60
-        
+
         def adjust_hours(steps):
             this_alarm.time.hour = (this_alarm.time.hour + steps) % 24
-        
+
         def delete_alarm():
-            wakey.manual_alarms = [alarm for j, alarm in enumerate(wakey.manual_alarms) if j != wakey.editing_manual_alarm]
+            wakey.manual_alarms = [
+                alarm for j, alarm in enumerate(wakey.manual_alarms) if j != wakey.editing_manual_alarm
+            ]
             wakey.open_app(ManualSchedulerApp)
-        
+
         def adjust_trigger_day(i, trigger_day):
-            print('new trigger day', trigger_day)
-        
-        super().__init__(wakey, 'Alarm editor', [
-            MenuItem('active', lambda:'on' if this_alarm.active else 'off', toggle_active, lambda _: toggle_active()),
-            MenuItem('time', lambda: str(this_alarm.time), inc_mins, adjust_hours),
-            MenuDropdown('day',['every day','Mon','Tue','Wed','Thu','Fri','Sat','Sun'],adjust_trigger_day),
-            MenuItem('delete', on_select=delete_alarm),
-        ])
+            print("new trigger day", trigger_day)
+
+        super().__init__(
+            wakey,
+            "Alarm editor",
+            [
+                MenuItem(
+                    "active", lambda: "on" if this_alarm.active else "off", toggle_active, lambda _: toggle_active()
+                ),
+                MenuItem("time", lambda: str(this_alarm.time), inc_mins, adjust_hours),
+                MenuDropdown("day", ["every day", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], adjust_trigger_day),
+                MenuItem("delete", on_select=delete_alarm),
+            ],
+        )
+
 
 class SettingsApp(MenuApp):
     def __init__(self, wakey: Wakey):
         def adjust_volume(steps: int):
             wakey.volume += steps
-        
+
         def refresh():
             wakey.refresh()
             wakey.open_app(HomeApp)
@@ -252,7 +299,11 @@ class SettingsApp(MenuApp):
             "Settings",
             [
                 MenuItem("volume", lambda: str(self.wakey.volume), on_adjust=adjust_volume),
-                MenuDropdown("postcode", ["SW7 4HJ", "GL7 5RP", "OX1 3BH", "CB2 1RF"]),
+                MenuDropdown(
+                    "postcode",
+                    ["SW7 4HJ", "GL7 5RP", "OX1 3BH", "CB2 1RF"],
+                    lambda i, postcode: print("chose", postcode),
+                ),
                 MenuItem("refresh", on_select=refresh),
             ],
         )
@@ -268,10 +319,11 @@ class HomeApp(App):
         wakey.right_knob.button.when_pressed = open_app_list
 
     def open(self):
+        alarm_time = self.wakey.get_alarm_time()
         icons = ["bed", "alarm", "refresh", "rain"]
         annotations = [
             "",
-            "" if self.wakey.alarm_time == None else self.wakey.alarm_time.strftime("%H:%M"),
+            "" if alarm_time == None else alarm_time.strftime("%H:%M"),
             "" if self.wakey.last_refresh == None else self.wakey.last_refresh.strftime("%H:%M"),
             "" if self.wakey.rain_time == None else self.wakey.rain_time.strftime("%H:%M"),
         ]
@@ -280,16 +332,16 @@ class HomeApp(App):
         pad = 7
         dim = 24
         spacing = 6
-        for i, icon in enumerate(icons):  # icons
+        for i, icon in enumerate(icons):
             x = w - (dim + pad)
             y = pad + i * (dim + spacing)
             epd.draw_image(x, y, f"./icons/{icon} 24x24 mono.bmp")
             epd.draw_text(x - 32, y + 4, annotations[i], size=dim // 2)
         epd.draw.line((224, 0, 224, h))
         event = self.wakey.next_event
-        if event != None:  # event
+        if event != None:
             y = pad
-            epd.draw_text(pad, y, datetime.strptime(event["start"], "%Y-%m-%dT%H:%M:%S.%fZ").strftime('%H:%M'), size=16)
+            epd.draw_text(pad, y, datetime.strptime(event["start"], "%Y-%m-%dT%H:%M:%S.%fZ").strftime("%H:%M"), size=16)
             y += 16
             epd.draw_text(pad, y, event["title"], size=36)
             y += 36 + 4
@@ -304,29 +356,22 @@ class HomeApp(App):
         self.open()
 
 
-
 class Wakey:
-    # state
-    in_bed: bool
-    snoozed: bool
-    # next event & alarm
-    next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None
-    # scheduling settings
-    fallback_alarm_time: DailyTime  # time at which to alarm if none explicitly set
-    # other settings
-    postcode: str | None
 
-    def __init__(self, left_knob: Knob, right_knob: Knob, snooze_button: Button):
+    def __init__(self, left_knob: DebouncedKnob, right_knob: DebouncedKnob, snooze_button: Button):
         # Defaults
         self.volume = 50
-        self.alarm_time: datetime | None = None
-        self.last_alarmed_day : date | None = None
+        self.in_bed = False
+        self.snoozed = False
+        self.next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None = None
+        self.postcode = "SW7 4HJ"
         self.rain_time: datetime | None = None
         # Scheduling
-        self.auto_alarm= True  # whether to automatically alarm from calendar (unless silenced)
+        self.last_alarmed_day: date | None = None
+        self.auto_alarm_active = True 
         self.auto_alarm_silent_until: date | None = None
         self.manual_alarms: list[ManualAlarm] = []
-        self.editing_manual_alarm : int|None = None # index of manual alarm currently being edited
+        self.editing_manual_alarm: int | None = None  # index of manual alarm currently being edited
         # Inputs
         self.left_knob = left_knob
         self.right_knob = right_knob
@@ -334,29 +379,21 @@ class Wakey:
         self.snooze_button.when_pressed = self.snooze
         # Outputs
         self.epd = MyEpd()
-        
+
         # Start
         self.app = None
         self.refresh()
         self.open_app(HomeApp)
         for i in range(10):  # TODO: continue indefinitely
             now = datetime.now()
-            if i > 0: self.refresh()
-            if self.next_event == None:  # if there are no upcoming events, sleep
+            if i > 0:
+                self.refresh()
+            alarm_time = self.get_alarm_time()
+            if alarm_time == None:  # if there are no alarms, sleep
                 sleep_mins(self.max_mins_until_refresh())
-            else:
-                # calculate required alarm time
-                next_event_time = datetime.strptime(self.next_event["start"], "%Y-%m-%dT%H:%M:%S.%fZ")
-                print(f"🗓️ {self.next_event}")
-                self.alarm_time = next_event_time + timedelta(minutes=-60)
-                diff = self.alarm_time - now
-                mins_until_alarm = diff.seconds / 60
-                # decide whether to ring alarm and when next to refresh
-                already_alarmed_today = self.last_alarmed_day == datetime.date(now)
-                auto_alarm_silent = self.auto_alarm_silent_until != None and datetime.date(now) <= self.auto_alarm_silent_until
-                if already_alarmed_today or auto_alarm_silent:  # if already alarmed today or auto alarm is silenced, refresh around midnight
-                    sleep_mins((24 - now.hour) * 60)
-                elif mins_until_alarm < 1:  # if alarm time, ring alarm
+            else:  # otherwise, decide whether to ring alarm or when next to refresh
+                mins_until_alarm = (alarm_time - now).seconds / 60
+                if mins_until_alarm < 1:  # if alarm time, ring alarm
                     self.last_alarmed_day = datetime.date(now)
                     self.alarm()
                 else:  # if not alarm time yet, sleep until it is
@@ -366,28 +403,42 @@ class Wakey:
     def refresh(self):
         """refresh calendar and weather"""
         now = datetime.now()
+        # TODO: use real data
         # ~ self.last_refresh = datetime.now()
         # ~ response = get(
-            # ~ "https://script.google.com/macros/s/AKfycbw1DcOFfDlzauCE_aGuxveMv6iR2EiAZCOYfDwESsR5WJqIkM2xGrKtCm9v-cV_1o_wBw/exec"
+        # ~ "https://script.google.com/macros/s/AKfycbw1DcOFfDlzauCE_aGuxveMv6iR2EiAZCOYfDwESsR5WJqIkM2xGrKtCm9v-cV_1o_wBw/exec"
         # ~ )
         # ~ events = response.json()
         # ~ start_times = [ev["start"] for ev in events]
         # ~ pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
         # ~ next_time = sorted(pos_start_times)[0]
         # ~ self.next_event = first([ev for ev in events if ev["start"] == next_time])
-        self.next_event = {'title': 'Fake', 'start': '2026-12-21T18:00:00.0Z', 'location': '?', 'description': '...'}
+        self.next_event = {"title": "Fake", "start": "2026-12-21T18:00:00.0Z", "location": "?", "description": "..."}
         print("🌐 refreshed")
         self.last_refresh = now
-        if self.app: self.app.on_refresh()
+        if self.app:
+            self.app.on_refresh()
 
     def open_app(self, ChosenApp: type[App]):
-        print('opening', ChosenApp)
+        print("opening", ChosenApp)
         self.epd.reset()
         self.app = ChosenApp(self)
         self.app.open()
 
+    def is_auto_alarm_silenced(self):
+        return self.auto_alarm_silent_until != None and datetime.now().date() <= self.auto_alarm_silent_until
+
+    def get_alarm_time(self):
+        if self.last_alarmed_day == datetime.now().date():  # if already alarmed today, don't repeat
+            return None
+        alarm_times = [alarm.time.to_dt() for alarm in self.manual_alarms if alarm.active and alarm.is_triggered()]
+        if self.next_event != None and self.auto_alarm_active and not self.is_auto_alarm_silenced():
+            next_event_time = datetime.strptime(self.next_event["start"], "%Y-%m-%dT%H:%M:%S.%fZ")
+            alarm_times.append(next_event_time + timedelta(minutes=-60))
+        return first(sorted(alarm_times))
+
     def max_mins_until_refresh(self):
-        """get minutes until next refresh should be done if there's no upcoming event yet"""
+        """get minutes until next refresh should be done if there's no scheduled alarm"""
         now = datetime.now()
         if 5 <= now.hour <= 11:
             return 60  # in the morning (05:00-11:59), refresh regularly (every hour)
@@ -397,8 +448,9 @@ class Wakey:
 
     def alarm(self):
         print("⏰ ALARM!")
-    
-    def snooze(self):
-        print('SNOOZE!')
 
-wakey = Wakey(DebouncedKnob(2,3,4), DebouncedKnob(5,6,13), Button(26,bounce_time=0.05))
+    def snooze(self):
+        print("💤 SNOOZE!")
+
+
+wakey = Wakey(DebouncedKnob(2, 3, 4), DebouncedKnob(5, 6, 13), Button(26, bounce_time=0.05))

@@ -4,7 +4,7 @@ import threading
 
 def debounce(wait_time):
     """
-    Decorator that will debounce a function so that it is called after wait_time seconds
+    Decorator that will debounce a function so that it is called after `wait_time` seconds
     If it is called multiple times, will wait for the last call to be debounced and run only this one.
 
     Use as follows:
@@ -12,6 +12,8 @@ def debounce(wait_time):
     @debounce(1)
     def f():
       print('foo')
+
+    # these three calls will only print once
     f()
     f()
     f()

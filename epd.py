@@ -1,6 +1,4 @@
-import time
 from PIL import Image, ImageDraw, ImageFont
-from typing import Literal
 from waveshare_epd import epd2in9_V2
 
 
@@ -29,25 +27,26 @@ class MyEpd:
         - `.draw.rectangle((x, y, x2, y2), fill=0)`
         - `.draw.arc((?, ?, ?, ?), 0, 360, fill=0)`
         - `.draw.chord((?, ?, ?, ?), 0, 360, fill=0)`
-        
+
         ## Pinout
-        
+
         ```
-         EPD - pi
-         VCC - 3.3V (1)
-         GND - GND (6)
-         DIN - MOSI (19)
-         CLK - CLK (23)
-          CS - CS0 (24)
-          DC - GPIO25 (22)
-         RST - GPIO17 (11)
-        BUSY - GPIO24 (18)
+        |  EPD - pi          |
+        |--------------------|
+        |  VCC - 3.3V (1)    |
+        |  GND - GND (6)     |
+        |  DIN - MOSI (19)   |
+        |  CLK - CLK (23)    |
+        |   CS - CS0 (24)    |
+        |   DC - GPIO25 (22) |
+        |  RST - GPIO17 (11) |
+        | BUSY - GPIO24 (18) |
         ```
         """
         # TODO: permit other pinouts
         self.epd = epd2in9_V2.EPD()
         self.reset()
-        
+
     def reset(self):
         self.epd.init()  # TODO: try .init_Fast
         self.clear_canvas()
@@ -61,12 +60,12 @@ class MyEpd:
         self.epd.Clear()
         if not keep_canvas:
             self.clear_canvas()
-        
-    def draw_line(self,x1: int, y1: int, x2: int, y2: int, fill=0):
-        self.draw.line((x1,y1,x2,y2),fill=fill)
-        
-    def draw_rect(self,x1: int, y1: int, x2: int, y2: int, fill=0):
-        self.draw.rectangle((x1,y1,x2,y2),fill=fill)
+
+    def draw_line(self, x1: int, y1: int, x2: int, y2: int, fill=0):
+        self.draw.line((x1, y1, x2, y2), fill=fill)
+
+    def draw_rect(self, x1: int, y1: int, x2: int, y2: int, fill=0):
+        self.draw.rectangle((x1, y1, x2, y2), fill=fill)
 
     def draw_text(self, x: int, y: int, text: str, c=0, size=24):
         # TODO: wrap
@@ -84,7 +83,7 @@ class MyEpd:
     def base_update(self):
         self.epd.display_Base(self.epd.getbuffer(self.canvas))
 
-    def partial_update(self, x1=0, y1=0, x2:int|None=None, y2:int|None=None):
+    def partial_update(self, x1=0, y1=0, x2: int | None = None, y2: int | None = None):
         """
         Partially update the portion of the screen between `(x1, y1)` and `(x2, y2)`.
         It only works after running `.base_update()` on the baseline image.
