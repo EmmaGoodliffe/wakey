@@ -176,19 +176,20 @@ class AutoSchedulerApp(MenuApp):
         
         def toggle_auto_alarm_silent():
             if wakey.auto_alarm_silent_until == None:
-                wakey.auto_alarm_silent_until = date(datetime.now())
+                wakey.auto_alarm_silent_until = datetime.now().date()
             else:
                 wakey.auto_alarm_silent_until = None
         
         def adjust_auto_alarm_silent(steps):
             if wakey.auto_alarm_silent_until == None:
-                wakey.auto_alarm_silent_until = date(datetime.now()) + timedelta(days=steps)
+                wakey.auto_alarm_silent_until = datetime.now().date() + timedelta(days=steps)
             else:
                 wakey.auto_alarm_silent_until += timedelta(days=steps)
+            print('silent until', wakey.auto_alarm_silent_until)
         
         super().__init__(wakey, 'Auto alarm scheduler', [
             MenuItem('Auto alarm', lambda: 'on' if wakey.auto_alarm else 'off', toggle_auto_alarm, lambda _:toggle_auto_alarm()),
-            MenuItem('Silence auto alarm for', lambda: '0 days' if wakey.auto_alarm_silent_until == None else wakey.auto_alarm_silent_until.strftime("%d %h %Y"), toggle_auto_alarm_silent, adjust_auto_alarm_silent), 
+            MenuItem('Silence auto alarm', lambda: 'never' if wakey.auto_alarm_silent_until == None else ('until ' + wakey.auto_alarm_silent_until.strftime("%d %h %Y")), toggle_auto_alarm_silent, adjust_auto_alarm_silent), 
         ])
 
 
@@ -305,8 +306,8 @@ class Wakey:
                 mins_until_alarm = diff.seconds / 60
                 # decide whether to ring alarm and when next to refresh
                 already_alarmed_today = self.last_alarmed_day == datetime.date(now)
-                auto_alarm_silenced = self.auto_alarm_silenced_until != None and datetime.date(now) <= self.auto_alarm_silenced_until
-                if already_alarmed_today or auto_alarm_silenced:  # if already alarmed today or auto alarm is silenced, refresh around midnight
+                auto_alarm_silent = self.auto_alarm_silent_until != None and datetime.date(now) <= self.auto_alarm_silent_until
+                if already_alarmed_today or auto_alarm_silent:  # if already alarmed today or auto alarm is silenced, refresh around midnight
                     sleep_mins((24 - now.hour) * 60)
                 elif mins_until_alarm < 1:  # if alarm time, ring alarm
                     self.last_alarmed_day = datetime.date(now)
