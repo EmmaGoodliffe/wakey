@@ -78,7 +78,7 @@ class MenuItem:
     def __init__(
         self,
         label: str,
-        value: Callable[[], str],
+        value: Callable[[], str] = (lambda: ""),
         on_select: Callable[[], None] = (lambda: None),
         on_adjust: Callable[[int], None] = (lambda _:None),
     ):
@@ -96,7 +96,7 @@ class MenuDropdown(MenuItem):
             self.selected += steps
             self.selected = self.selected % len(options)
 
-        super().__init__(label, lambda: options[self.selected], lambda: None, adjust)
+        super().__init__(label, lambda: options[self.selected], on_adjust=adjust)
 
 
 class MenuApp(App):
@@ -155,9 +155,9 @@ class AppList(MenuApp):
             wakey,
             "Apps",
             [
-                MenuItem("Home", lambda: "", lambda: wakey.open_app(HomeApp)),
-                MenuItem("Scheduler", lambda: "", lambda: wakey.open_app(HomeApp)),
-                MenuItem("Settings", lambda: "", lambda: wakey.open_app(SettingsApp)),
+                MenuItem("Home", on_select=lambda: wakey.open_app(HomeApp)),
+                MenuItem("Scheduler", on_select=lambda:wakey.open_app(HomeApp)),
+                MenuItem("Settings", on_select=lambda: wakey.open_app(SettingsApp)),
                 # TODO: bed calibrator
             ],
         )
@@ -176,10 +176,10 @@ class SettingsApp(MenuApp):
             wakey,
             "Settings",
             [
-                MenuItem("volume", lambda: str(self.wakey.volume), lambda: None, adjust_volume),
+                MenuItem("volume", lambda: str(self.wakey.volume), on_adjust=adjust_volume),
                 MenuDropdown("postcode", ["SW7 4HJ", "GL7 5RP", "OX1 3BH", "CB2 1RF"]),
-                MenuItem("refresh", lambda: "", refresh),
-                MenuItem("home", lambda: "", refresh),
+                MenuItem("refresh", on_select=refresh),
+                MenuItem("home", on_select=refresh),
             ],
         )
 
