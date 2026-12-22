@@ -62,7 +62,7 @@ class MenuApp(App):
             y1 = 20 + 4 + (i * (12 + 4))
             epd.draw_rect(x1, y1, 296, y1 + 12, fill=255)
             epd.draw_text(x1, y1, self.items[i].value(), size=12)
-            epd.partial_update()
+            epd.partial_update(x1, y1, 296, y1 + 12)
 
     def move_focus(self, steps):
         self.focused += steps
@@ -73,7 +73,7 @@ class MenuApp(App):
         epd = self.wakey.epd
         epd.draw.rectangle((0, 20, 12, 128), fill=255)
         epd.draw_image(0, 20 + 4 + (self.focused * (12 + 4)), "./icons/pointer 12x12 mono.bmp")
-        epd.partial_update()
+        epd.partial_update(0, 20, 12, 128)
 
     def adjust(self, steps):
         self.items[self.focused].on_adjust(steps)
