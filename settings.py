@@ -3,7 +3,8 @@ from menu import MenuApp, MenuDropdown, MenuItem
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from main import Wakey
+    from wakey import Wakey
+
 
 class SettingsApp(MenuApp):
     def __init__(self, wakey: Wakey):
@@ -26,6 +27,3 @@ class SettingsApp(MenuApp):
                 MenuItem("refresh", on_select=refresh),
             ],
         )
-
-
-

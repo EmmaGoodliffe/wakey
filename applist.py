@@ -1,9 +1,13 @@
 from __future__ import annotations
-from scheduler import SchedulerApp
-from settings import SettingsApp
-from menu import MenuApp, MenuItem, MenuDropdown
 from app import App
 from datetime import datetime
+from menu import MenuApp, MenuItem, MenuDropdown
+from scheduler import SchedulerApp
+from settings import SettingsApp
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from wakey import Wakey
 
 
 class AppList(MenuApp):
@@ -17,6 +21,7 @@ class AppList(MenuApp):
                 # TODO: bed calibrator
             ],
         )
+
 
 class HomeApp(App):
     def __init__(self, wakey: Wakey):

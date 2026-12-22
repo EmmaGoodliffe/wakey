@@ -4,7 +4,8 @@ from menu import MenuApp, MenuDropdown, MenuItem
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from main import Wakey
+    from wakey import Wakey
+
 
 class SchedulerApp(MenuApp):
     def __init__(self, wakey: Wakey):
@@ -146,5 +147,3 @@ class EditManualAlarmApp(MenuApp):
                 MenuItem("delete", on_select=delete_alarm),
             ],
         )
-
-

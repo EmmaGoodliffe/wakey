@@ -1,11 +1,11 @@
 from __future__ import annotations
 from app import App
 from applist import HomeApp
-from scheduler import ManualAlarm
 from datetime import date, datetime, timedelta
 from epd import MyEpd
 from gpiozero import Button
 from knob import DebouncedKnob
+from scheduler import ManualAlarm
 from typing import Literal
 from util import clamp, first, sleep_mins
 

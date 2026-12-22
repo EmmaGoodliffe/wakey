@@ -3,7 +3,7 @@ from typing import Callable, TYPE_CHECKING
 from app import App
 
 if TYPE_CHECKING:
-    from main import Wakey
+    from wakey import Wakey
 
 
 class MenuItem:
@@ -35,7 +35,7 @@ class MenuDropdown(MenuItem):
 
 
 class MenuApp(App):
-    def __init__(self, wakey: MenuWakey, title: str, items: list[MenuItem]):
+    def __init__(self, wakey: Wakey, title: str, items: list[MenuItem]):
         super().__init__(wakey)
         self.title = title
         self.items = items + [MenuItem("↪ Home", on_select=wakey.open_home_app)]
