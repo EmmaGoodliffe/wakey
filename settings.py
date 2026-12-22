@@ -14,16 +14,15 @@ class SettingsApp(MenuApp):
         def refresh():
             wakey.refresh()
 
+        def choose_area(i: int, area: str):
+            wakey.area = area
+
         super().__init__(
             wakey,
             "Settings",
             [
                 MenuItem("volume", lambda: str(self.wakey.volume), on_adjust=adjust_volume),
-                MenuDropdown(
-                    "postcode",
-                    ["SW7 4HJ", "GL7 5RP", "OX1 3BH", "CB2 1RF"],
-                    lambda i, postcode: print("chose", postcode),
-                ),
+                MenuDropdown("area", ["London", "Cirencester", "Oxford", "Cambridge"], choose_area),
                 MenuItem("refresh", on_select=refresh),
             ],
         )

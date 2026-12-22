@@ -8,6 +8,7 @@ from knob import DebouncedKnob
 from scheduler import ManualAlarm
 from typing import Literal
 from util import clamp, first, sleep_mins
+from weather import get_rain_time
 
 
 class Wakey:
@@ -18,8 +19,8 @@ class Wakey:
         self.in_bed = False
         self.snoozed = False
         self.next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None = None
-        self.postcode = "SW7 4HJ"
-        self.rain_time: datetime | None = None
+        self.area = "SW7 4HJ"
+        self.rain_time: str | None = None
         # Scheduling
         self.last_alarmed_day: date | None = None
         self.auto_alarm_active = True
@@ -68,6 +69,7 @@ class Wakey:
         # ~ next_time = sorted(pos_start_times)[0]
         # ~ self.next_event = first([ev for ev in events if ev["start"] == next_time])
         self.next_event = {"title": "Fake", "start": "2026-12-21T18:00:00.0Z", "location": "?", "description": "..."}
+        self.rain_time = get_rain_time(self.area)
         print("🌐 refreshed")
         self.last_refresh = now
         if self.app:

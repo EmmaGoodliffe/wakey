@@ -16,6 +16,13 @@ def first(xs: Sequence[T]):
     return None if len(xs) == 0 else xs[0]
 
 
+def only(xs: Sequence[T]):
+    """get only element of `xs` (or error if there is not one element)"""
+    if len(xs) == 1:
+        return xs[0]
+    raise Exception(f"not one element in {xs}")
+
+
 def sleep_mins(mins: float):
     """same as `sleep(secs * 60)` except a `KeyboardInterrupt` will work"""
     print(f"😴 sleeping for {mins:.2f} mins")

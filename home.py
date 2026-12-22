@@ -24,7 +24,7 @@ class HomeApp(App):
             "",
             "" if alarm_time == None else alarm_time.strftime("%H:%M"),
             "" if self.wakey.last_refresh == None else self.wakey.last_refresh.strftime("%H:%M"),
-            "" if self.wakey.rain_time == None else self.wakey.rain_time.strftime("%H:%M"),
+            "o" if self.wakey.rain_time == None else self.wakey.rain_time,
         ]
         epd = self.wakey.epd
         w, h = epd.epd.height, epd.epd.width  # 296x128
