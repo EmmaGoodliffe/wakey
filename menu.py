@@ -1,7 +1,5 @@
 from __future__ import annotations
 from app import App
-from scheduler import SchedulerApp
-from settings import SettingsApp
 from typing import Callable, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -84,16 +82,3 @@ class MenuApp(App):
     def select(self):
         self.items[self.focused].on_select()
         self.display_updated_value(self.focused)
-
-
-class AppList(MenuApp):
-    def __init__(self, wakey: Wakey):
-        super().__init__(
-            wakey,
-            "Apps",
-            [
-                MenuItem("Scheduler", on_select=lambda: wakey.open_app(SchedulerApp)),
-                MenuItem("Settings", on_select=lambda: wakey.open_app(SettingsApp)),
-                # TODO: bed calibrator
-            ],
-        )

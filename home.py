@@ -1,7 +1,7 @@
 from __future__ import annotations
 from app import App
+from applist import AppList
 from datetime import datetime
-from menu import AppList
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
