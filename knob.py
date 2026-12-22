@@ -25,24 +25,29 @@ class Knob():
 		self.rotor = RotaryEncoder(a, b)
 		self.button = Button(c,bounce_time=0.05)
 
-@debounce(1)
-async def f():
-	print('yo')
-
 class DebouncedKnob(Knob):
 	def __init__(self, a: int, b: int, c: int):
+		"""
+		# Knob with debounced rotary encoder and button
+		
+		Use these functions to detect inputs:
+		- `.rotor.after_rotation`
+		- `.button.when_pressed`
+		
+		# Pinout
+		```
+		 G c
+		=====
+		a G b
+		```
+		`G` = ground
+		"""
 		super().__init__(a,b,c)
-		self.after_rotation = lambda x: print(x, 'steps')
-		self.rotor.when_rotated_clockwise = self.when_rotated
-		self.rotor.when_rotated_counter_clockwise = self.when_rotated
-	
-	def when_rotated(self):
-		print('rot')
+		self.after_rotation = lambda x: print(x, 'debounced steps')
+		
+		@debounce(0.5)
+		async def when_rotated():
+			self.after_rotation(self.rotor.steps)
+			self.rotor.steps = 0
 
-f()
-f()
-f()
-
-# ~ dk = DebouncedKnob(5,6,13)
-# ~ sleep(10)
-print('exited')
+		self.rotor.when_rotated = when_rotated

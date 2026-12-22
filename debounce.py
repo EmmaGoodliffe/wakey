@@ -1,3 +1,4 @@
+import asyncio
 import threading
 
 def debounce(wait_time):
@@ -16,11 +17,11 @@ def debounce(wait_time):
     ```
     """
     # TODO: typing
-    def decorator(function):
+    def decorator(a_f):
         def debounced(*args, **kwargs):
             def call_function():
                 debounced._timer = None
-                return function(*args, **kwargs)
+                return asyncio.run(a_f(*args, **kwargs))
             # if already called, reset timer
             if debounced._timer is not None:
                 debounced._timer.cancel()
