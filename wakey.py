@@ -320,7 +320,7 @@ class HomeApp(App):
 
     def open(self):
         alarm_time = self.wakey.get_alarm_time()
-        icons = ["bed", "alarm", "refresh", "rain"]
+        icons = ["bed", "snooze" if wakey.snoozed else "alarm", "refresh", "rain"]
         annotations = [
             "",
             "" if alarm_time == None else alarm_time.strftime("%H:%M"),
@@ -368,7 +368,7 @@ class Wakey:
         self.rain_time: datetime | None = None
         # Scheduling
         self.last_alarmed_day: date | None = None
-        self.auto_alarm_active = True 
+        self.auto_alarm_active = True
         self.auto_alarm_silent_until: date | None = None
         self.manual_alarms: list[ManualAlarm] = []
         self.editing_manual_alarm: int | None = None  # index of manual alarm currently being edited
