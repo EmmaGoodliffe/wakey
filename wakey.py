@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from epd import MyEpd
 from gpiozero import Button
-from knob import Knob
+from knob import DebouncedKnob
 from requests import get
 from time import sleep
 from typing import Callable, Literal, Sequence, TypeVar
@@ -106,11 +106,9 @@ class MenuApp(App):
         self.items = items
         self.focused = 0
         self.on_refresh = lambda: None
-        self.wakey.left_knob.rotor.when_rotated_clockwise = self.focus_down
-        self.wakey.left_knob.rotor.when_rotated_counter_clockwise = self.focus_up
+        self.wakey.left_knob.after_rotation = self.move_focus
         self.wakey.left_knob.button.when_pressed = self.select
-        self.wakey.right_knob.rotor.when_rotated_clockwise = self.adjust_up
-        self.wakey.right_knob.rotor.when_rotated_counter_clockwise = self.adjust_down
+        self.wakey.right_knob.after_rotation = self.adjust
         self.wakey.right_knob.button.when_pressed = self.select
 
     def open(self):
@@ -131,13 +129,8 @@ class MenuApp(App):
             epd.draw_text(x1, y1, self.items[i].value(), size=12)
             epd.partial_update()
 
-    def focus_up(self):
-        self.focused -= 1
-        self.focused = self.focused % len(self.items)
-        self.display_updated_focus()
-    
-    def focus_down(self):
-        self.focused += 1
+    def move_focus(self, steps):
+        self.focused += steps
         self.focused = self.focused % len(self.items)
         self.display_updated_focus()
     
@@ -147,16 +140,9 @@ class MenuApp(App):
         epd.draw_image(0, 20 + 4 + (self.focused * (12 + 4)), "./icons/pointer 12x12 mono.bmp")
         epd.partial_update()
 
-    def adjust_up(self):
-        print('adjusting up')
-        self.items[self.focused].on_adjust(1)
+    def adjust(self, steps):
+        self.items[self.focused].on_adjust(steps)
         self.display_updated_value(self.focused)
-
-    def adjust_down(self):
-        print('adjusting down')
-        self.items[self.focused].on_adjust(-1)
-        self.display_updated_value(self.focused)
-
 
     def select(self):
         self.items[self.focused].on_select()
@@ -202,11 +188,9 @@ class HomeApp(App):
     def __init__(self, wakey: Wakey):
         super().__init__(wakey)
         open_app_list = lambda: wakey.open_app(AppList)
-        wakey.left_knob.rotor.when_rotated_clockwise = open_app_list
-        wakey.left_knob.rotor.when_rotated_counter_clockwise = open_app_list
+        wakey.left_knob.after_rotation = lambda _: open_app_list()
         wakey.left_knob.button.when_pressed = open_app_list
-        wakey.right_knob.rotor.when_rotated_clockwise = open_app_list
-        wakey.right_knob.rotor.when_rotated_counter_clockwise = open_app_list
+        wakey.right_knob.after_rotation = lambda _: open_app_list()
         wakey.right_knob.button.when_pressed = open_app_list
 
     def open(self):
@@ -339,4 +323,4 @@ class Wakey:
     def snooze(self):
         print('SNOOZE!')
 
-wakey = Wakey(Knob(2,3,4), Knob(5,6,13), Button(26,bounce_time=0.05))
+wakey = Wakey(DebouncedKnob(2,3,4), DebouncedKnob(5,6,13), Button(26,bounce_time=0.05))
