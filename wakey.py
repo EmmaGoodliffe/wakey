@@ -19,7 +19,7 @@ class Wakey:
         self.in_bed = False
         self.snoozed = False
         self.next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None = None
-        self.area = "SW7 4HJ"
+        self.area = "London"
         self.rain_time: str | None = None
         # Scheduling
         self.last_alarmed_day: date | None = None
