@@ -13,6 +13,7 @@ class SettingsApp(MenuApp):
 
         def refresh():
             wakey.refresh()
+            wakey.open_home_app()
 
         def choose_area(i: int, area: str):
             wakey.area = area
