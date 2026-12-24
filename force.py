@@ -4,12 +4,12 @@ from time import sleep
 
 
 class ForceSensor:
-    def __init__(self, adc: ADC, ref_ohms: int):
+    def __init__(self, adc: ADC, ref_ohms: int | float):
         """
         # Force sensor using force sensitive resistor
 
         A smaller reference resistor will give better resolution at large weights.
-        
+
         ```
                      ADC
                       |
@@ -21,10 +21,10 @@ class ForceSensor:
 
     def approx_kg(self):
         ohms = self.adc.ohms(self.ref_ohms)
-        # from extrapolation of data sheet
         m = -0.65
         c = 4.6
-        return exp((log(ohms) - c) / m)
+        g = 0 if ohms == None else exp((log(ohms * 1e-3) - c) / m)
+        return g * 10e-3
 
     def scale(self):
         while True:

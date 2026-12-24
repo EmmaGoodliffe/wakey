@@ -29,7 +29,7 @@ class ADC(MCP3008):
     def __init__(self, channel=0, port: int | None = None, **spi_args):
         """
         # Analogue to Digital Converter via MCP3008
-        
+
         ```
         .   +---+ - pi
         x - |   | - VCC
@@ -60,8 +60,11 @@ class ADC(MCP3008):
             print(bar(value), f"=> {vcc*value:.2f}V")
             sleep(0.2)
 
-    def ohms(self, ref_ohm: int) -> float:
-        return ref_ohm / (1 / self.value - 1)
+    def ohms(self, ref_ohm: int | float) -> float | None:
+        value = self.value
+        if abs(value - 1) < 1e-5:
+            return None
+        return ref_ohm / (1 / value - 1)
 
     def ohmmeter(self, ref_ohm: int | None = None):
         """
@@ -76,9 +79,6 @@ class ADC(MCP3008):
         ref = ref_ohm or si_input(input("ref resistor's resistance (Ω): "))
         print(f"ref = {ref:.0f}Ω")
         while True:
-            value = self.value
-            if abs(value - 1) < 1e-5:
-                print(bar(1), f"=> ∞Ω")
-            else:
-                print(bar(value), f"=> {comma(round(ref / (1 / value - 1)))}Ω")
+            ohms = self.ohms(ref)
+            print(bar(self.value), f"=> {'∞' if ohms == None else comma(round(ohms))}Ω")
             sleep(0.2)
