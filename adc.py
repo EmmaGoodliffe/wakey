@@ -52,9 +52,7 @@ class ADC(MCP3008):
         return self.value * vcc
 
     def voltmeter(self, vcc: float):
-        """
-        continuously print voltage of input
-        """
+        """continuously print voltage of input"""
         while True:
             value = self.value
             print(bar(value), f"=> {vcc*value:.2f}V")

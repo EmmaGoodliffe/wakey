@@ -45,3 +45,7 @@ def sleep_mins(mins: float):
 def error(message: str):
     """throw error"""
     raise Exception(message)
+
+
+def mean(xs: list[float]):
+    return sum(xs) / len(xs)

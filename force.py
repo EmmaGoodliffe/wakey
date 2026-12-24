@@ -1,6 +1,8 @@
 from adc import ADC, bar
+from gpiozero import Button
 from math import exp, log
 from time import sleep
+from util import mean
 
 
 class ForceSensor:
@@ -18,9 +20,11 @@ class ForceSensor:
         """
         self.adc = adc
         self.ref_ohms = ref_ohms
+        self.threshold_ohms = 1800
 
     def approx_kg(self):
         ohms = self.adc.ohms(self.ref_ohms)
+        # from extrapolating data sheet
         m = -0.65
         c = 4.6
         g = 0 if ohms == None else exp((log(ohms * 1e-3) - c) / m)
@@ -31,3 +35,36 @@ class ForceSensor:
             kg = self.approx_kg()
             print(bar(kg / 150), f"{kg:.0f}kg")
             sleep(0.2)
+
+    def in_bed(self):
+        """continuously print whether in bed"""
+        ohms = self.adc.ohms(self.ref_ohms)
+        if ohms == None:
+            return False
+        return ohms < self.threshold_ohms
+
+    def calibrate(self, snooze_button: Button):
+        standing_ohms = []
+        in_bed_ohms = []
+        for i in range(3):
+            print("🧍 stand and press snooze button")
+            while not snooze_button.is_pressed:  # type: ignore
+                sleep(0.1)
+            standing_ohms.append(self.adc.ohms(self.ref_ohms))
+            print("✍️ recorded", standing_ohms)
+            sleep(1)
+            print("🛌 get in and press snooze button")
+            while not snooze_button.is_pressed:  # type: ignore
+                sleep(0.1)
+            in_bed_ohms.append(self.adc.ohms(self.ref_ohms))
+            print("✍️ recorded", in_bed_ohms)
+            sleep(1)
+        print(f"🧍 {[int(o) for o in standing_ohms]} Ω")
+        print(f"🛌 {[int(o) for o in in_bed_ohms]} Ω")
+        self.threshold_ohms = mean([mean(standing_ohms), mean(in_bed_ohms)])
+        print(f"🧮 {self.threshold_ohms:.0f}")
+
+    def bed_o_meter(self):
+        while True:
+            print("🛌 in bed" if self.in_bed() else "🧍 out of bed")
+            sleep(1)
