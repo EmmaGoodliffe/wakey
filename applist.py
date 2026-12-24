@@ -2,6 +2,7 @@ from menu import MenuApp, MenuItem
 from scheduler import SchedulerApp
 from settings import SettingsApp
 
+
 class AppList(MenuApp):
     def __init__(self, wakey):
         super().__init__(

@@ -19,8 +19,7 @@ c="$c && echo '${bold}writing $plain'"
 c="$c && cd $dest"
 for f in $src; do
   echo "    $f"
-  contents=$(cat $f) # read local file contents
-  encoded=$(printf '%s' "$contents" | base64 -w 0) # encode file contents to avoid dealing with quotes and special characters
+  encoded=$(base64 -w 0 $f) # encode file contents to avoid dealing with quotes and special characters
   c="$c && echo '$encoded' | base64 --decode > ./$f && echo '    $f'" # pass file contents to remote
 done
 
