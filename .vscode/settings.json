@@ -1,4 +1,4 @@
 {
   "python-envs.defaultEnvManager": "ms-python.python:venv",
-  "cSpell.words": ["chanceofrain", "gpiozero", "miso", "mosi"]
+  "cSpell.words": ["chanceofrain", "gpiozero", "miso", "mosi", "PWMLED"]
 }

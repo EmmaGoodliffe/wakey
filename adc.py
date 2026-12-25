@@ -13,8 +13,11 @@ def si_input(x: str) -> float:
     return float(num) * scale
 
 
-def comma(x: int):
+def comma(x_: int | float | None):
     """add commas to int for readability, e.g. `1234` -> `"1,234"`"""
+    if x_ == None:
+        return None
+    x = round(x_)
     return ",".join([str(x)[i * 3 : (i + 1) * 3] for i in range(len(str(x)) // 3)])
 
 

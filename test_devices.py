@@ -1,13 +1,20 @@
-from adc import ADC
+from adc import ADC, comma
 from bed import BedSensor
-from gpiozero import Button
+from gpiozero import Button, PWMLED
 from knob import DebouncedKnob
+from sun import Sun
 from time import sleep
 
 left_knob = DebouncedKnob(5, 6, 13)
 right_knob = DebouncedKnob(2, 3, 4)
 snooze_button = Button(26, bounce_time=0.05)
 bed_sensor = BedSensor(ADC(0, 1), 220)
+sun = Sun(PWMLED(27), PWMLED(22))
+
+print("☀️ sun")
+sun.sunrise(1, 2)
+sleep(3)
+sun.off()
 
 print("🔃 left knob")
 print("    turn clockwise")
@@ -43,9 +50,9 @@ snooze_button.wait_for_release()  # type: ignore
 after = bed_sensor.adc.ohms(bed_sensor.ref_ohms)
 pressurised = (after != None) and (before == None or after < before)
 if pressurised:
-    print(f"    {before:.0f}Ω -> {after:.0f}Ω")
+    print(f"    {comma(before)}Ω -> {comma(after)}Ω")
 else:
-    raise Exception(f"    no decrease in resistance: {before:.0f}Ω -> {after:.0f}Ω")
+    raise Exception(f"    no decrease in resistance: {comma(before)}Ω -> {comma(after)}Ω")
 
 print("📺 e-paper display")
 import test_epd
