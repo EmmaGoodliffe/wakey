@@ -112,4 +112,4 @@ class Wakey:
         print("💤 SNOOZE!")
 
 
-wakey = Wakey(DebouncedKnob(2, 3, 4), DebouncedKnob(5, 6, 13), Button(26, bounce_time=0.05))
+wakey = Wakey(DebouncedKnob(5, 6, 13), DebouncedKnob(2, 3, 4), Button(26, bounce_time=0.05))

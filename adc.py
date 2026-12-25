@@ -31,7 +31,7 @@ class ADC(MCP3008):
         # Analogue to Digital Converter via MCP3008
 
         ```
-        .   +---+ - pi
+        .   +---+   pi
         x - |   | - VCC
             |   | - VCC
             |   | - GND
