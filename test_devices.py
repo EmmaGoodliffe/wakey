@@ -34,7 +34,7 @@ print("    press")
 while not right_knob.button.is_pressed:  # type: ignore
     sleep(0.2)
 
-print("😴 snooze button")
+print("🤫 snooze button")
 print("    press")
 snooze_button.wait_for_press()  # type: ignore
 snooze_button.wait_for_release()  # type: ignore

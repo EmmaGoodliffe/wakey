@@ -21,6 +21,8 @@ class Sun:
         while True:
             sleep(refresh_secs)
             x = (datetime.now() - self.dawn).seconds
+            if secs - x < 5*60: # in last 5 mins, play birdsong
+                print('🐦 BIRDSONG!')
             if x > secs:
                 self.warm.value = 1
                 self.neutral.value = 1

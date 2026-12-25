@@ -1,11 +1,15 @@
 from __future__ import annotations
+from adc import ADC
 from app import App
+from bed import BedSensor
 from datetime import date, datetime, timedelta
 from epd import MyEpd
-from gpiozero import Button
+from gpiozero import Button, PWMLED
 from home import HomeApp
 from knob import DebouncedKnob
 from scheduler import ManualAlarm
+from sun import Sun
+from time import sleep
 from typing import Literal
 from util import clamp, first, sleep_mins
 from weather import get_rain_time
@@ -13,10 +17,19 @@ from weather import get_rain_time
 
 class Wakey:
 
-    def __init__(self, left_knob: DebouncedKnob, right_knob: DebouncedKnob, snooze_button: Button):
+    def __init__(
+        self,
+        left_knob: DebouncedKnob,
+        right_knob: DebouncedKnob,
+        snooze_button: Button,
+        bed_sensor: BedSensor,
+        sun: Sun,
+        epd: MyEpd,
+    ):
         # Defaults
+        self.sunrise_mins = 30  # duration of sunrise
+        self.prep_mins = 60  # time between first event and alarm
         self.volume = 50
-        self.in_bed = False
         self.snoozed = False
         self.next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None = None
         self.area = "London"
@@ -31,9 +44,11 @@ class Wakey:
         self.left_knob = left_knob
         self.right_knob = right_knob
         self.snooze_button = snooze_button
+        self.bed_sensor = bed_sensor
         self.snooze_button.when_pressed = self.snooze
         # Outputs
-        self.epd = MyEpd()
+        self.sun = sun
+        self.epd = epd
 
         # Start
         self.app = None
@@ -93,7 +108,7 @@ class Wakey:
         alarm_times = [alarm.time.to_dt() for alarm in self.manual_alarms if alarm.active and alarm.is_triggered()]
         if self.next_event != None and self.auto_alarm_active and not self.is_auto_alarm_silenced():
             next_event_time = datetime.strptime(self.next_event["start"], "%Y-%m-%dT%H:%M:%S.%fZ")
-            alarm_times.append(next_event_time + timedelta(minutes=-60))
+            alarm_times.append(next_event_time + timedelta(minutes=-(self.sunrise_mins + self.prep_mins)))
         return first(sorted(alarm_times))
 
     def max_mins_until_refresh(self):
@@ -106,10 +121,26 @@ class Wakey:
         return (24 - now.hour) * 60  # any other time (afternoon or evening), refresh around midnight
 
     def alarm(self):
-        print("⏰ ALARM!")
+        self.sun.sunrise(self.sunrise_mins)
+        while self.bed_sensor.in_bed():
+            if self.snoozed:
+                print("🤫 (snoozed)")
+            else:
+                print("⏰ BEEP!")
+            sleep(1)
 
     def snooze(self):
-        print("💤 SNOOZE!")
+        print("🤫 SNOOZE!")
+        self.snoozed = True
+        sleep_mins(2)
+        self.snoozed = False
 
 
-wakey = Wakey(DebouncedKnob(5, 6, 13), DebouncedKnob(2, 3, 4), Button(26, bounce_time=0.05))
+wakey = Wakey(
+    DebouncedKnob(5, 6, 13),
+    DebouncedKnob(2, 3, 4),
+    Button(26, bounce_time=0.05),
+    BedSensor(ADC(0, 1), 220),
+    Sun(PWMLED(27), PWMLED(22)),
+    MyEpd(),
+)
