@@ -2,6 +2,7 @@ from datetime import datetime
 from gpiozero import PWMLED
 from math import exp, sqrt
 from time import sleep
+from vlc import MediaPlayer
 
 
 class Sun:
@@ -21,8 +22,12 @@ class Sun:
         while True:
             sleep(refresh_secs)
             x = (datetime.now() - self.dawn).seconds
-            if secs - x < 5*60: # in last 5 mins, play birdsong
-                print('🐦 BIRDSONG!')
+            if secs - x < 5 * 60:  # in last 5 mins, play birdsong
+                print("🐦 BIRDSONG!")
+                birdsong = MediaPlayer("...")  # birdsong.fm URL
+                if birdsong == None:
+                    raise Exception("no birdsong URL")
+                birdsong.play()
             if x > secs:
                 self.warm.value = 1
                 self.neutral.value = 1

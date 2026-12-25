@@ -12,6 +12,7 @@ from sun import Sun
 from time import sleep
 from typing import Literal
 from util import clamp, first, sleep_mins
+from vlc import MediaPlayer
 from weather import get_rain_time
 
 
@@ -122,11 +123,15 @@ class Wakey:
 
     def alarm(self):
         self.sun.sunrise(self.sunrise_mins)
+        beep = MediaPlayer("./beep.mp3")
+        if beep == None:
+            raise Exception("no beep file")
         while self.bed_sensor.in_bed():
             if self.snoozed:
                 print("🤫 (snoozed)")
             else:
                 print("⏰ BEEP!")
+                beep.play()
             sleep(1)
 
     def snooze(self):
