@@ -52,6 +52,7 @@ def mean(xs: list[float]):
 
 
 def not_none(x: T | None) -> T:
+    """error if `x` is `None`"""
     if x == None:
         raise Exception("got None")
     return x

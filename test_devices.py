@@ -4,12 +4,17 @@ from gpiozero import Button, PWMLED
 from knob import DebouncedKnob
 from sun import Sun
 from time import sleep
+from util import not_none
+from vlc import MediaPlayer
 
 left_knob = DebouncedKnob(5, 6, 13)
 right_knob = DebouncedKnob(2, 3, 4)
 snooze_button = Button(26, bounce_time=0.05)
 bed_sensor = BedSensor(ADC(0, 1), 220)
 sun = Sun(PWMLED(27), PWMLED(22))
+
+print("⏰ buzzer")
+not_none(MediaPlayer("./buzz.wav")).play()
 
 print("☀️ sun")
 sun.sunrise(1, 2)
