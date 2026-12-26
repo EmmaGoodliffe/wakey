@@ -17,7 +17,7 @@ class HomeApp(App):
         wakey.right_knob.button.when_pressed = lambda: wakey.open_app(AppList)
 
     def open(self):
-        alarm_time = self.wakey.get_alarm_time()
+        buzz_time = self.wakey.get_buzz_time()
         icons: list[str | None] = [
             "bed" if self.wakey.bed_sensor.in_bed() else None,
             "snooze" if self.wakey.snoozed else "alarm",
@@ -26,7 +26,7 @@ class HomeApp(App):
         ]
         annotations = [
             "",
-            "" if alarm_time == None else alarm_time.strftime("%H:%M"),
+            "" if buzz_time == None else buzz_time.strftime("%H:%M"),
             "" if self.wakey.last_refresh == None else self.wakey.last_refresh.strftime("%H:%M"),
             "" if self.wakey.rain_time == None else self.wakey.rain_time,
         ]

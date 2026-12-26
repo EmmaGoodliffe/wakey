@@ -65,8 +65,8 @@ class BedSensor:
             in_bed_ohms.append(int(not_none(self.adc.ohms(self.ref_ohms))))
             log(f"✍️ recorded {in_bed_ohms}")
             sleep(1)
-        log(f"🧍 {standing_ohms} Ω")
-        log(f"🛌 {in_bed_ohms} Ω")
+        log(f"🧍 standing {standing_ohms} Ω")
+        log(f"🛌 in bed {in_bed_ohms} Ω")
         self.threshold_ohms = mean([mean(standing_ohms), mean(in_bed_ohms)])
         log(f"🧮 threshold = {self.threshold_ohms:.0f}Ω")
 
@@ -83,5 +83,5 @@ class BedCalibratorApp(LoggerApp):
     def open(self):
         super().open()
         self.wakey.bed_sensor.calibrate(self.wakey.snooze_button, self.log)
-        sleep(5)
+        sleep(3)
         self.wakey.open_home_app()

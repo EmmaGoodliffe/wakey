@@ -19,7 +19,6 @@ class LoggerApp(App):
     def draw_title(self):
         epd = self.wakey.epd
         self.y = 0
-        print("drawing log title with open app", self.wakey.app)
         epd.draw_text(0, self.y, self.title, size=20)
         self.y += 20 + 4
         epd.base_update()

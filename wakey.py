@@ -31,6 +31,7 @@ class Wakey:
         self.sunrise_mins = 30
         self.prep_mins = 60  # time between first event and wake-up
         self.volume = 50
+        self.buzzing = False
         self.snoozed = False
         self.next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None = None
         self.area = "London"
@@ -59,16 +60,16 @@ class Wakey:
             now = datetime.now()
             if i > 0:
                 self.refresh()
-            alarm_time = self.get_alarm_time()
-            if alarm_time == None:  # if there are no alarms, sleep
+            sunrise_time = self.get_sunrise_time()
+            if sunrise_time == None:  # if there are no alarms, sleep
                 sleep_mins(self.max_mins_until_refresh())
-            else:  # otherwise, decide whether to ring alarm or when next to refresh
-                mins_until_alarm = (alarm_time - now).seconds / 60
-                if mins_until_alarm < 1:  # if alarm time, ring alarm
+            else:  # otherwise, decide whether to start alarm or when next to refresh
+                mins_until_sunrise = (sunrise_time - now).seconds / 60
+                if mins_until_sunrise < 1:  # if alarm time, start alarm
                     self.last_alarmed_day = datetime.date(now)
                     self.alarm()
                 else:  # if not alarm time yet, sleep until it is
-                    sleep_mins(clamp(mins_until_alarm - 1, 1, self.max_mins_until_refresh()))
+                    sleep_mins(clamp(mins_until_sunrise - 1, 1, self.max_mins_until_refresh()))
             print("---")
 
     def refresh(self):
@@ -103,7 +104,7 @@ class Wakey:
     def is_auto_alarm_silenced(self):
         return self.auto_alarm_silent_until != None and datetime.now().date() <= self.auto_alarm_silent_until
 
-    def get_alarm_time(self):
+    def get_sunrise_time(self):
         if self.last_alarmed_day == datetime.now().date():  # if already alarmed today, don't repeat
             return None
         alarm_times = [alarm.time.to_dt() for alarm in self.manual_alarms if alarm.active and alarm.is_triggered()]
@@ -111,6 +112,12 @@ class Wakey:
             next_event_time = datetime.strptime(self.next_event["start"], "%Y-%m-%dT%H:%M:%S.%fZ")
             alarm_times.append(next_event_time + timedelta(minutes=-(self.sunrise_mins + self.prep_mins)))
         return first(sorted(alarm_times))
+
+    def get_buzz_time(self):
+        sunrise_time = self.get_sunrise_time()
+        if sunrise_time == None:
+            return None
+        return sunrise_time + timedelta(minutes=self.sunrise_mins)
 
     def max_mins_until_refresh(self):
         """get minutes until next refresh should be done if there's no scheduled alarm"""
@@ -128,18 +135,22 @@ class Wakey:
                 print("🤫 (snoozed)")
             else:
                 print("⏰ BUZZ!")
+                self.buzzing = True
                 not_none(MediaPlayer("./buzz.wav")).play()
             sleep(0.5)
+        self.buzzing = False
 
     def snooze(self):
         print("🤫 SNOOZE!")
-        self.snoozed = True
-        if isinstance(self.app, HomeApp):
-            self.open_home_app()
-        sleep_mins(2)
-        self.snoozed = False
-        if isinstance(self.app, HomeApp):
-            self.open_home_app()
+        if self.buzzing:
+            self.snoozed = True
+            if isinstance(self.app, HomeApp):
+                self.open_home_app()
+            sleep_mins(2)
+            print("🔊 snooze off")
+            self.snoozed = False
+            if isinstance(self.app, HomeApp):
+                self.open_home_app()
 
 
 wakey = Wakey(
