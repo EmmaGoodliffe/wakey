@@ -28,8 +28,8 @@ class Wakey:
         epd: MyEpd,
     ):
         # Defaults
-        self.sunrise_mins = 30  # duration of sunrise
-        self.prep_mins = 60  # time between first event and alarm
+        self.sunrise_mins = 30
+        self.prep_mins = 60  # time between first event and wake-up
         self.volume = 50
         self.snoozed = False
         self.next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None = None
@@ -122,7 +122,7 @@ class Wakey:
         return (24 - now.hour) * 60  # any other time (afternoon or evening), refresh around midnight
 
     def alarm(self):
-        self.sun.sunrise(self.sunrise_mins)
+        self.sun.sunrise(mins=self.sunrise_mins, volume=self.volume)
         while self.bed_sensor.in_bed():
             if self.snoozed:
                 print("🤫 (snoozed)")

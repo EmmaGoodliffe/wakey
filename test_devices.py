@@ -19,7 +19,7 @@ for i in range(5):
     sleep(0.5)
 
 print("☀️ sun")
-sun.sunrise(1, 2)
+sun.sunrise(mins=1, refresh_secs=2, volume=100)
 sleep(3)
 sun.off()
 

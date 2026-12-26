@@ -52,7 +52,7 @@ class BedSensor:
     def calibrate(self, snooze_button: Button, log: Callable[[str], None] = print):
         standing_ohms = []
         in_bed_ohms = []
-        for i in range(1):  # TODO: 3
+        for i in range(3):
             log("🧍 stand and press snooze button")
             while not snooze_button.is_pressed:  # type: ignore
                 sleep(0.1)
