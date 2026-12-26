@@ -50,7 +50,7 @@ class MyEpd:
         self.reset()
 
     def reset(self):
-        self.epd.init()  # TODO: try .init_Fast
+        self.epd.init_Fast()
         self.clear_canvas()
 
     def clear_canvas(self):
@@ -114,9 +114,6 @@ class MyEpd:
 
     def sleep(self):
         self.epd.sleep()
-
-    def exit(self):  # TODO: run whenever there is KeyboardInterrupt
-        epd2in9_V2.epdconfig.module_exit(cleanup=True)
 
 
 # TODO: try vertical stuff

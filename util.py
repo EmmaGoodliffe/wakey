@@ -49,3 +49,9 @@ def error(message: str):
 
 def mean(xs: list[float]):
     return sum(xs) / len(xs)
+
+
+def not_none(x: T | None) -> T:
+    if x == None:
+        raise Exception("got None")
+    return x

@@ -11,20 +11,24 @@ if TYPE_CHECKING:
 class HomeApp(App):
     def __init__(self, wakey: Wakey):
         super().__init__(wakey)
-        open_app_list = lambda: wakey.open_app(AppList)
-        wakey.left_knob.after_rotation = lambda _: open_app_list()
-        wakey.left_knob.button.when_pressed = open_app_list
-        wakey.right_knob.after_rotation = lambda _: open_app_list()
-        wakey.right_knob.button.when_pressed = open_app_list
+        wakey.left_knob.after_rotation = lambda _: wakey.open_app(AppList)
+        wakey.left_knob.button.when_pressed = lambda: wakey.open_app(AppList)
+        wakey.right_knob.after_rotation = lambda _: wakey.open_app(AppList)
+        wakey.right_knob.button.when_pressed = lambda: wakey.open_app(AppList)
 
     def open(self):
         alarm_time = self.wakey.get_alarm_time()
-        icons = ["bed", "snooze" if self.wakey.snoozed else "alarm", "refresh", "rain"]
+        icons: list[str | None] = [
+            "bed" if self.wakey.bed_sensor.in_bed() else None,
+            "snooze" if self.wakey.snoozed else "alarm",
+            "refresh",
+            None if self.wakey.rain_time == None else "rain",
+        ]
         annotations = [
             "",
             "" if alarm_time == None else alarm_time.strftime("%H:%M"),
             "" if self.wakey.last_refresh == None else self.wakey.last_refresh.strftime("%H:%M"),
-            "    o" if self.wakey.rain_time == None else self.wakey.rain_time,
+            "" if self.wakey.rain_time == None else self.wakey.rain_time,
         ]
         epd = self.wakey.epd
         w, h = epd.epd.height, epd.epd.width  # 296x128
@@ -34,7 +38,8 @@ class HomeApp(App):
         for i, icon in enumerate(icons):
             x = w - (dim + pad)
             y = pad + i * (dim + spacing)
-            epd.draw_image(x, y, f"./icons/{icon} 24x24 mono.bmp")
+            if icon != None:
+                epd.draw_image(x, y, f"./icons/{icon} 24x24 mono.bmp")
             epd.draw_text(x - 32, y + 4, annotations[i], size=dim // 2)
         epd.draw.line((224, 0, 224, h))
         event = self.wakey.next_event

@@ -1,8 +1,14 @@
+from __future__ import annotations
 from adc import ADC, bar
 from gpiozero import Button
+from logger import LoggerApp
 from math import exp, log
 from time import sleep
-from util import mean
+from typing import Callable, TYPE_CHECKING
+from util import mean, not_none
+
+if TYPE_CHECKING:
+    from wakey import Wakey
 
 
 class BedSensor:
@@ -43,29 +49,39 @@ class BedSensor:
             return False
         return ohms < self.threshold_ohms
 
-    def calibrate(self, snooze_button: Button):
+    def calibrate(self, snooze_button: Button, log: Callable[[str], None] = print):
         standing_ohms = []
         in_bed_ohms = []
-        for i in range(3):
-            print("🧍 stand and press snooze button")
+        for i in range(1):  # TODO: 3
+            log("🧍 stand and press snooze button")
             while not snooze_button.is_pressed:  # type: ignore
                 sleep(0.1)
-            standing_ohms.append(self.adc.ohms(self.ref_ohms))
-            print("✍️ recorded", standing_ohms)
+            standing_ohms.append(int(not_none(self.adc.ohms(self.ref_ohms))))
+            log(f"✍️ recorded {standing_ohms}")
             sleep(1)
-            print("🛌 get in and press snooze button")
+            log("🛌 get in and press snooze button")
             while not snooze_button.is_pressed:  # type: ignore
                 sleep(0.1)
-            in_bed_ohms.append(self.adc.ohms(self.ref_ohms))
-            print("✍️ recorded", in_bed_ohms)
+            in_bed_ohms.append(int(not_none(self.adc.ohms(self.ref_ohms))))
+            log(f"✍️ recorded {in_bed_ohms}")
             sleep(1)
-        print(f"🧍 {[int(o) for o in standing_ohms]} Ω")
-        print(f"🛌 {[int(o) for o in in_bed_ohms]} Ω")
+        log(f"🧍 {standing_ohms} Ω")
+        log(f"🛌 {in_bed_ohms} Ω")
         self.threshold_ohms = mean([mean(standing_ohms), mean(in_bed_ohms)])
-        print(f"🧮 {self.threshold_ohms:.0f}")
+        log(f"🧮 threshold = {self.threshold_ohms:.0f}Ω")
 
     def bed_o_meter(self):
         while True:
             print("🛌 in bed" if self.in_bed() else "🧍 out of bed")
             sleep(1)
 
+
+class BedCalibratorApp(LoggerApp):
+    def __init__(self, wakey: Wakey):
+        super().__init__(wakey, "Bed calibrator")
+
+    def open(self):
+        super().open()
+        self.wakey.bed_sensor.calibrate(self.wakey.snooze_button, self.log)
+        sleep(5)
+        self.wakey.open_home_app()

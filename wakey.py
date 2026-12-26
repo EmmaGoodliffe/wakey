@@ -123,7 +123,7 @@ class Wakey:
 
     def alarm(self):
         self.sun.sunrise(self.sunrise_mins)
-        beep = MediaPlayer("./beep.mp3")
+        beep = MediaPlayer("./beep.wav")
         if beep == None:
             raise Exception("no beep file")
         while self.bed_sensor.in_bed():
@@ -137,8 +137,12 @@ class Wakey:
     def snooze(self):
         print("🤫 SNOOZE!")
         self.snoozed = True
+        if isinstance(self.app, HomeApp):
+            self.open_home_app()
         sleep_mins(2)
         self.snoozed = False
+        if isinstance(self.app, HomeApp):
+            self.open_home_app()
 
 
 wakey = Wakey(

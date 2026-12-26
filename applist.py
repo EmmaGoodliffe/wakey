@@ -11,6 +11,5 @@ class AppList(MenuApp):
             [
                 MenuItem("Scheduler", on_select=lambda: wakey.open_app(SchedulerApp)),
                 MenuItem("Settings", on_select=lambda: wakey.open_app(SettingsApp)),
-                # TODO: bed calibrator
             ],
         )

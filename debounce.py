@@ -20,7 +20,6 @@ def debounce(wait_time):
     ```
     """
 
-    # TODO: typing
     def decorator(f):
         def debounced(*args, **kwargs):
             def call_function():
