@@ -2,6 +2,7 @@ from __future__ import annotations
 from app import App
 from applist import AppList
 from datetime import datetime
+from time import sleep
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -54,7 +55,17 @@ class HomeApp(App):
             epd.draw_text(pad + dim, y, event["location"], size=12)
             y += 12 + 8
             epd.draw_text(pad, y, event["description"], size=12)
-        epd.full_update()
+        epd.base_update()
+        while isinstance(self.wakey.app, HomeApp):
+            self.draw_time()
+            sleep(20)
+
+    def draw_time(self):
+        print("🕰️ time")
+        epd = self.wakey.epd
+        epd.draw_rect(224 - 48, 128 - 16, 224 - 1, 128, fill=255)
+        epd.draw_text(224 - 48, 128 - 16, datetime.now().strftime("%H:%M"), size=16)
+        epd.partial_update()
 
     def on_refresh(self):
         self.open()
