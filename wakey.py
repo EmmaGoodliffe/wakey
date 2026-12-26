@@ -11,7 +11,7 @@ from scheduler import ManualAlarm
 from sun import Sun
 from time import sleep
 from typing import Literal
-from util import clamp, first, sleep_mins
+from util import clamp, first, not_none, sleep_mins
 from vlc import MediaPlayer
 from weather import get_rain_time
 
@@ -123,16 +123,13 @@ class Wakey:
 
     def alarm(self):
         self.sun.sunrise(self.sunrise_mins)
-        buzz = MediaPlayer("./buzz.wav")
-        if buzz == None:
-            raise Exception("no buzz file")
         while self.bed_sensor.in_bed():
             if self.snoozed:
                 print("🤫 (snoozed)")
             else:
                 print("⏰ BUZZ!")
-                buzz.play()
-            sleep(1)
+                not_none(MediaPlayer("./buzz.wav")).play()
+            sleep(0.5)
 
     def snooze(self):
         print("🤫 SNOOZE!")

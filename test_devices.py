@@ -14,7 +14,9 @@ bed_sensor = BedSensor(ADC(0, 1), 220)
 sun = Sun(PWMLED(27), PWMLED(22))
 
 print("⏰ buzzer")
-not_none(MediaPlayer("./buzz.wav")).play()
+for i in range(5):
+    not_none(MediaPlayer("./buzz.wav")).play()
+    sleep(0.5)
 
 print("☀️ sun")
 sun.sunrise(1, 2)

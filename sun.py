@@ -2,6 +2,7 @@ from datetime import datetime
 from gpiozero import PWMLED
 from math import exp, sqrt
 from time import sleep
+from util import not_none
 from vlc import MediaPlayer
 
 
@@ -10,6 +11,7 @@ class Sun:
         self.dawn: datetime | None = None
         self.warm = warm
         self.neutral = neutral
+        self.birdsong = None
 
     def sunrise(self, mins=30, refresh_secs=20):
         """fade in light for `mins` minutes, refreshing the brightness every `refresh_secs` seconds"""
@@ -23,11 +25,7 @@ class Sun:
             sleep(refresh_secs)
             x = (datetime.now() - self.dawn).seconds
             if secs - x < 5 * 60:  # in last 5 mins, play birdsong
-                print("🐦 BIRDSONG!")
-                birdsong = MediaPlayer("...")  # birdsong.fm URL
-                if birdsong == None:
-                    raise Exception("no birdsong URL")
-                birdsong.play()
+                self.play_birdsong()
             if x > secs:
                 self.warm.value = 1
                 self.neutral.value = 1
@@ -41,3 +39,13 @@ class Sun:
     def off(self):
         self.warm.off()
         self.neutral.off()
+        if self.birdsong:
+            self.birdsong.stop()
+            self.birdsong = None
+
+    def play_birdsong(self):
+        if self.birdsong != None:
+            return None
+        print("🐦 BIRDSONG!")
+        self.birdsong = not_none(MediaPlayer("https://a1.radio.co/s5c5da6a36/listen"))
+        self.birdsong.play()
