@@ -48,8 +48,8 @@ class HomeApp(App):
             y = pad
             epd.draw_text(pad, y, datetime.strptime(event["start"], "%Y-%m-%dT%H:%M:%S.%fZ").strftime("%H:%M"), size=16)
             y += 16
-            epd.draw_text(pad, y, event["title"], size=36)
-            y += 36 + 4
+            epd.draw_text(pad, y, event["title"], size=24)
+            y += 24 + 4
             epd.draw_image(pad, y, "./icons/directions 24x24 mono.bmp")
             y += 4
             epd.draw_text(pad + dim + 4, y, event["location"], size=12)

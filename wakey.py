@@ -86,13 +86,13 @@ class Wakey:
         # ~ next_time = sorted(pos_start_times)[0]
         # ~ self.next_event = first([ev for ev in events if ev["start"] == next_time])
         self.next_event = {
-            "title": "Dummy",
+            "title": "Dummy",  # TODO: try long text
             "start": "2026-12-21T18:00:00.0Z",
             "location": "The place",
             "description": "Placeholder data",
         }
         self.rain_time = get_rain_time(self.area)
-        if  now.hour <= 4 or now.hour > 12:
+        if now.hour <= 4 or now.hour > 12:
             self.sun.off()
         print("🌐 refreshed")
         self.last_refresh = now
