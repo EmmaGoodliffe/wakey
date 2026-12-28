@@ -2,8 +2,8 @@ from __future__ import annotations
 from app import App
 from applist import AppList
 from datetime import datetime
+from threading import Timer
 from typing import TYPE_CHECKING
-from util import sleep_mins
 
 if TYPE_CHECKING:
     from wakey import Wakey
@@ -56,16 +56,16 @@ class HomeApp(App):
             y += 12 + 8
             epd.draw_text(pad, y, event["description"], size=12)
         epd.base_update()
-        while isinstance(self.wakey.app, HomeApp):
-            self.draw_time()
-            sleep_mins(1 / 2)
+        self.draw_time()
 
     def draw_time(self):
-        print("🕰️ time")
-        epd = self.wakey.epd
-        epd.draw_rect(224 - 48, 128 - 16, 224 - 1, 128, fill=255)
-        epd.draw_text(224 - 48, 128 - 16, datetime.now().strftime("%H:%M"), size=16)
-        epd.partial_update()
+        if isinstance(self.wakey.app, HomeApp):
+            print("🕰️ time")
+            epd = self.wakey.epd
+            epd.draw_rect(224 - 48, 128 - 16, 224 - 1, 128, fill=255)
+            epd.draw_text(224 - 48, 128 - 16, datetime.now().strftime("%H:%M"), size=16)
+            epd.partial_update()
+            Timer(20, self.draw_time)
 
     def on_refresh(self):
         self.open()

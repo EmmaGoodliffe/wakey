@@ -73,7 +73,7 @@ class DebouncedKnob(Knob):
 
         self.after_rotation = f
         while not self.has_rotated_clockwise:
-            sleep(0.2)
+            sleep(0.1)
         self.after_rotation = prev_after_rotation
         return self.last_rotation
 
@@ -91,6 +91,6 @@ class DebouncedKnob(Knob):
 
         self.after_rotation = f
         while not self.has_rotated_anti_clockwise:
-            sleep(0.2)
+            sleep(0.1)
         self.after_rotation = prev_after_rotation
         return self.last_rotation

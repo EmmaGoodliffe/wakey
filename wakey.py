@@ -7,8 +7,10 @@ from epd import MyEpd
 from gpiozero import Button, PWMLED
 from home import HomeApp
 from knob import DebouncedKnob
+from schedule import schedule
 from scheduler import ManualAlarm
 from sun import Sun
+from threading import Timer
 from time import sleep
 from typing import Literal
 from util import clamp, first, not_none, sleep_mins
@@ -56,21 +58,6 @@ class Wakey:
         self.app = None
         self.refresh()
         self.open_app(HomeApp)
-        for i in range(10):  # TODO: continue indefinitely
-            now = datetime.now()
-            if i > 0:
-                self.refresh()
-            sunrise_time = self.get_sunrise_time()
-            if sunrise_time == None:  # if there are no alarms, sleep
-                sleep_mins(self.max_mins_until_refresh())
-            else:  # otherwise, decide whether to start alarm or when next to refresh
-                mins_until_sunrise = (sunrise_time - now).seconds / 60
-                if mins_until_sunrise < 1:  # if alarm time, start alarm
-                    self.last_alarmed_day = datetime.date(now)
-                    self.alarm()
-                else:  # if not alarm time yet, sleep until it is
-                    sleep_mins(clamp(mins_until_sunrise - 1, 1, self.max_mins_until_refresh()))
-            print("---")
 
     def refresh(self):
         """refresh calendar and weather"""
@@ -98,6 +85,17 @@ class Wakey:
         self.last_refresh = now
         if self.app:
             self.app.on_refresh()
+        sunrise_time = self.get_sunrise_time()
+        if sunrise_time == None:
+            Timer(self.max_secs_until_refresh(), self.refresh)
+        elif now < sunrise_time:
+            Timer(clamp((sunrise_time - now).seconds, 1, self.max_secs_until_refresh()), self.refresh)
+        elif self.last_alarmed_day == now.date():
+            print("🔕 already alarmed today")
+        elif now.hour > 12:
+            print("🔕 past noon")
+        else:
+            self.alarm()
 
     def open_app(self, ChosenApp: type[App]):
         print("opening", ChosenApp)
@@ -126,14 +124,14 @@ class Wakey:
             return None
         return sunrise_time + timedelta(minutes=self.sunrise_mins)
 
-    def max_mins_until_refresh(self):
-        """get minutes until next refresh should be done if there's no scheduled alarm"""
+    def max_secs_until_refresh(self):
+        """get seconds until next refresh should be done if there's no scheduled alarm"""
         now = datetime.now()
         if 5 <= now.hour <= 11:
-            return 60  # in the morning (05:00-11:59), refresh regularly (every hour)
+            return 1 * 60 * 60  # in the morning (05:00-11:59), refresh regularly (every hour)
         if 0 <= now.hour <= 4:
-            return 3 * 60  # in the small hours (00:00-04:59), refresh semi-regularly (every 3 hours)
-        return (24 - now.hour) * 60  # any other time (afternoon or evening), refresh around midnight
+            return 3 * 60 * 60  # in the small hours (00:00-04:59), refresh semi-regularly (every 3 hours)
+        return (24 - now.hour) * 60 * 60  # at any other time (afternoon or evening), refresh around midnight
 
     def alarm(self, sunrise_mins: int | None = None):
         self.sun.sunrise(mins=sunrise_mins or self.sunrise_mins, volume=self.volume)
