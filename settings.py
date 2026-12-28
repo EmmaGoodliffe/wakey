@@ -12,12 +12,12 @@ class SettingsApp(MenuApp):
         def adjust_volume(steps: int):
             wakey.volume += steps
 
+        def choose_area(i: int, area: str):
+            wakey.area = area
+
         def refresh():
             wakey.refresh()
             wakey.open_home_app()
-
-        def choose_area(i: int, area: str):
-            wakey.area = area
 
         super().__init__(
             wakey,

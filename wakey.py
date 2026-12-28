@@ -85,8 +85,15 @@ class Wakey:
         # ~ pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
         # ~ next_time = sorted(pos_start_times)[0]
         # ~ self.next_event = first([ev for ev in events if ev["start"] == next_time])
-        self.next_event = {"title": "Fake", "start": "2026-12-21T18:00:00.0Z", "location": "?", "description": "..."}
+        self.next_event = {
+            "title": "Dummy",
+            "start": "2026-12-21T18:00:00.0Z",
+            "location": "The place",
+            "description": "Placeholder data",
+        }
         self.rain_time = get_rain_time(self.area)
+        if  now.hour <= 4 or now.hour > 12:
+            self.sun.off()
         print("🌐 refreshed")
         self.last_refresh = now
         if self.app:
@@ -128,8 +135,8 @@ class Wakey:
             return 3 * 60  # in the small hours (00:00-04:59), refresh semi-regularly (every 3 hours)
         return (24 - now.hour) * 60  # any other time (afternoon or evening), refresh around midnight
 
-    def alarm(self):
-        self.sun.sunrise(mins=self.sunrise_mins, volume=self.volume)
+    def alarm(self, sunrise_mins: int | None = None):
+        self.sun.sunrise(mins=sunrise_mins or self.sunrise_mins, volume=self.volume)
         while self.bed_sensor.in_bed():
             if self.snoozed:
                 print("🤫 (snoozed)")
@@ -139,6 +146,7 @@ class Wakey:
                 not_none(MediaPlayer("./buzz.wav")).play()
             sleep(0.5)
         self.buzzing = False
+        print("🧍 out of bed")
 
     def snooze(self):
         print("🤫 SNOOZE!")

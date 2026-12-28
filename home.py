@@ -2,8 +2,8 @@ from __future__ import annotations
 from app import App
 from applist import AppList
 from datetime import datetime
-from time import sleep
 from typing import TYPE_CHECKING
+from util import sleep_mins
 
 if TYPE_CHECKING:
     from wakey import Wakey
@@ -52,13 +52,13 @@ class HomeApp(App):
             y += 36 + 4
             epd.draw_image(pad, y, "./icons/directions 24x24 mono.bmp")
             y += 4
-            epd.draw_text(pad + dim, y, event["location"], size=12)
+            epd.draw_text(pad + dim + 4, y, event["location"], size=12)
             y += 12 + 8
             epd.draw_text(pad, y, event["description"], size=12)
         epd.base_update()
         while isinstance(self.wakey.app, HomeApp):
             self.draw_time()
-            sleep(20)
+            sleep_mins(1 / 2)
 
     def draw_time(self):
         print("🕰️ time")

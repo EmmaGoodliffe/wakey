@@ -9,12 +9,17 @@ if TYPE_CHECKING:
 
 class SchedulerApp(MenuApp):
     def __init__(self, wakey: Wakey):
+        def test_alarm():
+            wakey.alarm(sunrise_mins=1)
+            wakey.open_home_app()
+
         super().__init__(
             wakey,
             "Alarm scheduler",
             [
                 MenuItem("Auto (calendar)", on_select=lambda: wakey.open_app(AutoSchedulerApp)),
                 MenuItem("Manual", on_select=lambda: wakey.open_app(ManualSchedulerApp)),
+                MenuItem("test alarm", on_select=test_alarm),
             ],
         )
 

@@ -15,6 +15,7 @@ class Sun:
 
     def sunrise(self, mins=30, refresh_secs=20, volume=100):
         """fade in light for `mins` minutes, refreshing the brightness every `refresh_secs` seconds"""
+        print(f"🌅 sun rising for {mins} mins")
         if self.dawn != None:
             raise Exception("already dawn")
         self.dawn = datetime.now()
@@ -29,8 +30,8 @@ class Sun:
             if x > secs:
                 self.warm.value = 1
                 self.neutral.value = 1
-                print("☀️ ☀️ ☀️")
                 self.dawn = None
+                print("☀️ sun risen")
                 return None
             self.warm.value = exp(-((x - secs) ** 2) / (2 * s**2))
             self.neutral.value = exp(-((x - secs) ** 2) / (2 * t**2))
