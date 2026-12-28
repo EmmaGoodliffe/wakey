@@ -154,10 +154,10 @@ class Wakey:
 
 
 wakey = Wakey(
-    DebouncedKnob(5, 6, 13),
+    DebouncedKnob(5, 6, 26),
     DebouncedKnob(2, 3, 4),
-    Button(26, bounce_time=0.05),
+    Button(23, bounce_time=0.05),
     BedSensor(ADC(0, 1), 220),
-    Sun(PWMLED(27), PWMLED(22)),
+    Sun(PWMLED(12), PWMLED(13)),
     MyEpd(),
 )
