@@ -5,7 +5,7 @@ from logger import LoggerApp
 from math import exp, log
 from time import sleep
 from typing import Callable, TYPE_CHECKING
-from util import mean, not_none
+from util import comma, mean, not_none
 
 if TYPE_CHECKING:
     from wakey import Wakey
@@ -68,7 +68,7 @@ class BedSensor:
         log(f"🧍 standing {standing_ohms} Ω")
         log(f"🛌 in bed {in_bed_ohms} Ω")
         self.threshold_ohms = mean([mean(standing_ohms), mean(in_bed_ohms)])
-        log(f"🧮 threshold = {self.threshold_ohms:.0f}Ω")
+        log(f"🧮 threshold = {comma(self.threshold_ohms)}Ω")
 
     def bed_o_meter(self):
         while True:

@@ -1,7 +1,9 @@
 from datetime import datetime
 from gpiozero import PWMLED
 from math import exp, sqrt
+from threading import Timer
 from time import sleep
+from typing import Callable
 from util import not_none
 from vlc import MediaPlayer
 
@@ -13,7 +15,10 @@ class Sun:
         self.neutral = neutral
         self.birdsong = None
 
-    def sunrise(self, mins=30, refresh_secs=20, volume=100):
+    def sunrise(self, mins=30.0, refresh_secs=10, volume=100, after: Callable[[], None] = lambda: None):
+        Timer(1, lambda: self.sunrise_sync(mins, refresh_secs, volume, after)).start()
+
+    def sunrise_sync(self, mins: float, refresh_secs: int, volume: int, after: Callable[[], None]):
         """fade in light for `mins` minutes, refreshing the brightness every `refresh_secs` seconds"""
         print(f"🌅 sun rising for {mins} mins")
         if self.dawn != None:
@@ -32,6 +37,7 @@ class Sun:
                 self.neutral.value = 1
                 self.dawn = None
                 print("☀️ sun risen")
+                after()
                 return None
             self.warm.value = exp(-((x - secs) ** 2) / (2 * s**2))
             self.neutral.value = exp(-((x - secs) ** 2) / (2 * t**2))

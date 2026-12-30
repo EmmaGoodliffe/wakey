@@ -1,10 +1,10 @@
-from adc import ADC, comma
+from adc import ADC
 from bed import BedSensor
 from gpiozero import Button, PWMLED
 from knob import DebouncedKnob
 from sun import Sun
 from time import sleep
-from util import not_none
+from util import comma, not_none
 from vlc import MediaPlayer
 
 left_knob = DebouncedKnob(5, 6, 26)

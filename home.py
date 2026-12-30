@@ -2,8 +2,11 @@ from __future__ import annotations
 from app import App
 from applist import AppList
 from datetime import datetime
+from re import search
 from threading import Timer
 from typing import TYPE_CHECKING
+
+from util import not_none
 
 if TYPE_CHECKING:
     from wakey import Wakey
@@ -54,7 +57,8 @@ class HomeApp(App):
             y += 4
             epd.draw_text(pad + dim + 4, y, event["location"], size=12)
             y += 12 + 8
-            epd.draw_text(pad, y, event["description"], size=12)
+            cal = not_none(search(r"(\w+)\b", event["calendar"])).groups()[0]
+            epd.draw_text(pad, y, f"({cal}) {event['description']}", size=12)
         epd.base_update()
         self.draw_time()
 
@@ -65,7 +69,7 @@ class HomeApp(App):
             epd.draw_rect(224 - 48, 128 - 16, 224 - 1, 128, fill=255)
             epd.draw_text(224 - 48, 128 - 16, datetime.now().strftime("%H:%M"), size=16)
             epd.partial_update()
-            Timer(20, self.draw_time)
+            Timer(20, self.draw_time).start()
 
     def on_refresh(self):
         self.open()

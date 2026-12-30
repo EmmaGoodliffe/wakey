@@ -2,6 +2,7 @@ from __future__ import annotations
 from bed import BedCalibratorApp
 from menu import MenuApp, MenuDropdown, MenuItem
 from typing import TYPE_CHECKING
+from util import comma
 
 if TYPE_CHECKING:
     from wakey import Wakey
@@ -27,7 +28,7 @@ class SettingsApp(MenuApp):
                 MenuDropdown("area", ["London", "Cirencester", "Oxford", "Cambridge"], choose_area),
                 MenuItem(
                     "calibrate bed sensor",
-                    lambda: str(wakey.bed_sensor.threshold_ohms) + " Ω",
+                    lambda: comma(wakey.bed_sensor.threshold_ohms) + " Ω",
                     on_select=lambda: wakey.open_app(BedCalibratorApp),
                 ),
                 MenuItem("refresh", on_select=refresh),

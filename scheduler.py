@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 class SchedulerApp(MenuApp):
     def __init__(self, wakey: Wakey):
         def test_alarm():
-            wakey.alarm(sunrise_mins=1)
+            wakey.sunrise(sunrise_mins=1 / 4)
             wakey.open_home_app()
 
         super().__init__(

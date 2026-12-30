@@ -1,7 +1,25 @@
 from __future__ import annotations
 from datetime import datetime
+from re import search
 from time import sleep
 from typing import Sequence, TypeVar
+
+
+def parse_si(x: str) -> float:
+    """interpret SI scaled numbers, e.g. `"1.23k"` -> `1230`"""
+    matched = search(r"([.\d]+)(\w?)", x.strip())
+    if matched == None:
+        raise Exception(f"couldn't interpret as SI: {x}")
+    num, scale_unit = matched.groups()
+    scale = {"u": 1e-6, "m": 1e-3, "": 1, "k": 1e3, "M": 1e6}[scale_unit]
+    return float(num) * scale
+
+
+def comma(x_: int | float):
+    """add commas to int for readability, e.g. `1234` -> `"1,234"`"""
+    x = round(x_)
+    return ",".join([str(x)[i * 3 : (i + 1) * 3] for i in range(len(str(x)) // 3)])
+
 
 T = TypeVar("T")
 
@@ -17,7 +35,7 @@ def first(xs: Sequence[T]):
 
 
 def only(xs: Sequence[T]):
-    """get only element of `xs` (or error if there is not one element)"""
+    """get only element of `xs` (or error if there is not exactly one element)"""
     if len(xs) == 1:
         return xs[0]
     raise Exception(f"not one element in {xs}")

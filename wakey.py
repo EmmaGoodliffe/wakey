@@ -35,7 +35,9 @@ class Wakey:
         self.volume = 50
         self.buzzing = False
         self.snoozed = False
-        self.next_event: dict[Literal["title", "start", "end", "location", "description"], str] | None = None
+        self.next_event: dict[Literal["title", "start", "end", "location", "description", "calendar"], str] | None = (
+            None
+        )
         self.area = "London"
         self.rain_time: str | None = None
         # Scheduling
@@ -63,20 +65,21 @@ class Wakey:
         """refresh calendar and weather"""
         now = datetime.now()
         # TODO: use real data
-        # ~ self.last_refresh = datetime.now()
-        # ~ response = get(
-        # ~ "https://script.google.com/macros/s/AKfycbw1DcOFfDlzauCE_aGuxveMv6iR2EiAZCOYfDwESsR5WJqIkM2xGrKtCm9v-cV_1o_wBw/exec"
-        # ~ )
-        # ~ events = response.json()
-        # ~ start_times = [ev["start"] for ev in events]
-        # ~ pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
-        # ~ next_time = sorted(pos_start_times)[0]
-        # ~ self.next_event = first([ev for ev in events if ev["start"] == next_time])
+        # self.last_refresh = datetime.now()
+        # response = get(
+        # "https://script.google.com/macros/s/AKfycbxTzUSqvx5wJibsXQjuRCXmXVXd-A_DSNcxDAfjo5JfoiMmTAd4qhx4OaqKUnTJZoW1RA/exec"
+        # )
+        # events = response.json()
+        # start_times = [ev["start"] for ev in events]
+        # pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
+        # next_time = sorted(pos_start_times)[0]
+        # self.next_event = first([ev for ev in events if ev["start"] == next_time])
         self.next_event = {
-            "title": "Dummy",  # TODO: try long text
+            "title": "Dummy event",  # TODO: try long text
             "start": "2026-12-21T18:00:00.0Z",
             "location": "The place",
             "description": "Placeholder data",
+            "calendar": "dummy data",
         }
         self.rain_time = get_rain_time(self.area)
         if now.hour <= 4 or now.hour > 12:
@@ -86,16 +89,22 @@ class Wakey:
         if self.app:
             self.app.on_refresh()
         sunrise_time = self.get_sunrise_time()
-        if sunrise_time == None:
-            Timer(self.max_secs_until_refresh(), self.refresh)
-        elif now < sunrise_time:
-            Timer(clamp((sunrise_time - now).seconds, 1, self.max_secs_until_refresh()), self.refresh)
-        elif self.last_alarmed_day == now.date():
+        if sunrise_time == None:  # if no alarm, refresh later
+            self.schedule_refresh(self.max_secs_until_refresh())
+        elif now < sunrise_time:  # if before alarm, refresh when it's time
+            self.schedule_refresh(clamp((sunrise_time - now).seconds, 1, self.max_secs_until_refresh()))
+        elif self.last_alarmed_day == now.date():  # if already alarmed today, refresh later
             print("🔕 already alarmed today")
-        elif now.hour > 12:
+            self.schedule_refresh(self.max_secs_until_refresh())
+        elif now.hour > 12:  # if past noon, refresh later
             print("🔕 past noon")
-        else:
-            self.alarm()
+            self.schedule_refresh(self.max_secs_until_refresh())
+        else:  # otherwise, sunrise!
+            self.sunrise()
+
+    def schedule_refresh(self, secs: float):
+        print(f"🔄️ refreshing in {secs:.0f} secs at ~ {str(datetime.now() + timedelta(seconds=secs))}")
+        Timer(secs, self.refresh).start()
 
     def open_app(self, ChosenApp: type[App]):
         print("opening", ChosenApp)
@@ -133,8 +142,10 @@ class Wakey:
             return 3 * 60 * 60  # in the small hours (00:00-04:59), refresh semi-regularly (every 3 hours)
         return (24 - now.hour) * 60 * 60  # at any other time (afternoon or evening), refresh around midnight
 
-    def alarm(self, sunrise_mins: int | None = None):
-        self.sun.sunrise(mins=sunrise_mins or self.sunrise_mins, volume=self.volume)
+    def sunrise(self, sunrise_mins: float | None = None):
+        self.sun.sunrise(mins=sunrise_mins or self.sunrise_mins, volume=self.volume, after=self.buzz)
+
+    def buzz(self):
         while self.bed_sensor.in_bed():
             if self.snoozed:
                 print("🤫 (snoozed)")
@@ -145,6 +156,10 @@ class Wakey:
             sleep(0.5)
         self.buzzing = False
         print("🧍 out of bed")
+        if datetime.now().hour > 12:
+            self.sun.off()
+        else:
+            schedule(datetime.now().replace(hour=12), self.sun.off)
 
     def snooze(self):
         print("🤫 SNOOZE!")

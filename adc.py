@@ -1,24 +1,6 @@
 from gpiozero import MCP3008
 from time import sleep
-import re
-
-
-def si_input(x: str) -> float:
-    """interpret SI scaled numbers, e.g. `"1.23k"` -> `1230`"""
-    matched = re.search(r"([.\d]+)(\w?)", x.strip())
-    if matched == None:
-        raise Exception(f"couldn't interpret: {x}")
-    num, scale_unit = matched.groups()
-    scale = {"u": 1e-6, "m": 1e-3, "": 1, "k": 1e3, "M": 1e6}[scale_unit]
-    return float(num) * scale
-
-
-def comma(x_: int | float | None):
-    """add commas to int for readability, e.g. `1234` -> `"1,234"`"""
-    if x_ == None:
-        return None
-    x = round(x_)
-    return ",".join([str(x)[i * 3 : (i + 1) * 3] for i in range(len(str(x)) // 3)])
+from util import comma, parse_si
 
 
 def bar(x: float):
@@ -77,7 +59,7 @@ class ADC(MCP3008):
         VCC---[ref]---+---[x]---GND
         ```
         """
-        ref = ref_ohm or si_input(input("ref resistor's resistance (Ω): "))
+        ref = ref_ohm or parse_si(input("ref resistor's resistance (Ω): "))
         print(f"ref = {ref:.0f}Ω")
         while True:
             ohms = self.ohms(ref)

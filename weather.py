@@ -1,7 +1,7 @@
 from datetime import datetime
 from json import loads as load_json
 from requests import get
-from util import first, only
+from util import first, not_none, only
 
 with open(".env.json", encoding="utf-8") as f:
     env_json = load_json(f.read())
@@ -17,9 +17,7 @@ def get_rain_time(area: str):
         f"https://api.worldweatheronline.com/premium/v1/weather.ashx?key={env_json['WWO_API_KEY']}&q={area}&format=json"
     )
     result = get(url).json()
-    weather = first(result["data"]["weather"])
-    if weather == None:
-        raise Exception("no weather")
+    weather = result["data"]["weather"][0]
     print("⛅ got weather for", only(result["data"]["request"])["query"])
     forecasts = weather["hourly"]
     time_codes = [fc["time"].rjust(4, "0") for fc in forecasts]
