@@ -69,10 +69,10 @@ class MyEpd:
     def draw_rect(self, x1: int, y1: int, x2: int, y2: int, fill=0):
         self.draw.rectangle((x1, y1, x2, y2), fill=fill)
 
-    def draw_text(self, x: int, y: int, text: str, c=0, size=24):
+    def draw_text(self, x: int, y: int, text: str, c=0, size=24, font="SyneMono.ttf"):
         # TODO: wrap
         # TODO: try different font
-        self.draw.text((x, y), text, fill=c, font=ImageFont.truetype("./fonts/SyneMono.ttf", size))
+        self.draw.text((x, y), text, fill=c, font=ImageFont.truetype(f"./fonts/{font}", size))
 
     def draw_image(self, x: int, y: int, path: str):
         """Image must be monochrome `bmp`"""
