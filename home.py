@@ -40,11 +40,11 @@ class HomeApp(App):
         dim = 24
         spacing = 6
         for i, icon in enumerate(icons):
-            x = w - (dim + pad)
+            x = w - dim
             y = pad + i * (dim + spacing)
             if icon != None:
                 epd.draw_image(x, y, f"./icons/{icon} 24x24 mono.bmp")
-            epd.draw_text(x - 32, y + 4, annotations[i], size=dim // 2)
+            epd.draw_text(x - 36, y + 4, annotations[i], size=dim // 2)
         epd.draw.line((224, 0, 224, h))
         event = self.wakey.next_event
         if event != None:
