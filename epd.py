@@ -72,7 +72,7 @@ class MyEpd:
     def draw_text(self, x: int, y: int, text: str, c=0, size=24):
         # TODO: wrap
         # TODO: try different font
-        self.draw.text((x, y), text, fill=c, font=ImageFont.truetype("./fonts/Font.ttc", size))
+        self.draw.text((x, y), text, fill=c, font=ImageFont.truetype("./fonts/SyneMono.ttf", size))
 
     def draw_image(self, x: int, y: int, path: str):
         """Image must be monochrome `bmp`"""
