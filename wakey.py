@@ -7,6 +7,7 @@ from epd import MyEpd
 from gpiozero import Button, PWMLED
 from home import HomeApp
 from knob import DebouncedKnob
+from requests import get
 from schedule import schedule
 from scheduler import ManualAlarm
 from sun import Sun
@@ -64,23 +65,23 @@ class Wakey:
     def refresh(self):
         """refresh calendar and weather"""
         now = datetime.now()
-        # TODO: use real data
-        # self.last_refresh = datetime.now()
-        # response = get(
-        # "https://script.google.com/macros/s/AKfycbxTzUSqvx5wJibsXQjuRCXmXVXd-A_DSNcxDAfjo5JfoiMmTAd4qhx4OaqKUnTJZoW1RA/exec"
-        # )
-        # events = response.json()
-        # start_times = [ev["start"] for ev in events]
-        # pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
-        # next_time = sorted(pos_start_times)[0]
-        # self.next_event = first([ev for ev in events if ev["start"] == next_time])
-        self.next_event = {
-            "title": "Dummy event",  # TODO: try long text
-            "start": "2026-12-21T18:00:00.0Z",
-            "location": "The place",
-            "description": "Placeholder data",
-            "calendar": "dummy data",
-        }
+        self.last_refresh = datetime.now()
+        response = get(
+            "https://script.google.com/macros/s/AKfycbxTzUSqvx5wJibsXQjuRCXmXVXd-A_DSNcxDAfjo5JfoiMmTAd4qhx4OaqKUnTJZoW1RA/exec"
+        )
+        events = response.json()
+        print("📆", events)
+        start_times = [ev["start"] for ev in events]
+        pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
+        next_time = first(sorted(pos_start_times))
+        self.next_event = first([ev for ev in events if ev["start"] == next_time])
+        # self.next_event = {
+        #     "title": "Dummy event",  # TODO: try long text
+        #     "start": "2026-12-21T18:00:00.0Z",
+        #     "location": "The definitely super real place",
+        #     "description": "Placeholder data for the description of an event, which is 100% real",
+        #     "calendar": "dummy data",
+        # }
         self.rain_time = get_rain_time(self.area)
         if now.hour <= 4 or now.hour > 12:
             self.sun.off()

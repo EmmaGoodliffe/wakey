@@ -1,5 +1,6 @@
 from PIL import Image, ImageDraw, ImageFont
 import time
+from util import wrap
 from waveshare_epd import epd2in9_V2
 
 
@@ -70,9 +71,22 @@ class MyEpd:
         self.draw.rectangle((x1, y1, x2, y2), fill=fill)
 
     def draw_text(self, x: int, y: int, text: str, c=0, size=24, font="SyneMono.ttf"):
-        # TODO: wrap
-        # TODO: try different font
         self.draw.text((x, y), text, fill=c, font=ImageFont.truetype(f"./fonts/{font}", size))
+
+    def draw_truncated_text(self, x: int, y: int, w: int, text: str, c=0, size=24, font="SyneMono.ttf") -> list[str]:
+        """Draw text up to maximum width `w`, truncating with "..." if necessary, and return the truncated lines"""
+        l: int = self.draw.textlength(text, font=ImageFont.truetype(f"./fonts/{font}", size))
+        if l < w:  # if length within width, just draw it normally
+            self.draw_text(x, y, text, c=c, size=size, font=font)
+            return []
+        else:
+            lines = wrap(int((w / l) * len(text)), text)
+            self.draw_truncated_text(x, y, w, f"{lines[0]}...", c=c, size=size, font=font)
+            return lines[1:]
+
+    def draw_wrapped_text(self, x: int, y: int, w: int, text: str, c=0, size=24, font="SyneMono.ttf"):
+        l: int = self.draw.textlength(text, font=ImageFont.truetype(f"./fonts/{font}", size))
+        self.draw_text(x, y, "\n".join(wrap(int((w / l) * len(text)), text)), c=c, size=size, font=font)
 
     def draw_image(self, x: int, y: int, path: str):
         """Image must be monochrome `bmp`"""

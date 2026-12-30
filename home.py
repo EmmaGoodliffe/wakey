@@ -48,17 +48,17 @@ class HomeApp(App):
         epd.draw.line((224, 0, 224, h))
         event = self.wakey.next_event
         if event != None:
-            y = pad
-            epd.draw_text(pad, y, datetime.strptime(event["start"], "%Y-%m-%dT%H:%M:%S.%fZ").strftime("%H:%M"), size=16)
+            y = 0
+            epd.draw_text(0, y, datetime.strptime(event["start"], "%Y-%m-%dT%H:%M:%S.%fZ").strftime("%H:%M"), size=16)
             y += 16
-            epd.draw_text(pad, y, event["title"], size=24, font="Poly.ttf")
+            epd.draw_truncated_text(0, y, 224, event["title"], size=24, font="Poly.ttf")
             y += 24 + 4
-            epd.draw_image(pad, y, "./icons/directions 24x24 mono.bmp")
+            epd.draw_image(0, y, "./icons/directions 24x24 mono.bmp")
             y += 4
-            epd.draw_text(pad + dim + 4, y, event["location"], size=12)
+            epd.draw_truncated_text(dim + 4, y, 224 - (dim + 4), event["location"], size=12)
             y += 12 + 8
             cal = not_none(search(r"(\w+)\b", event["calendar"])).groups()[0]
-            epd.draw_text(pad, y, f"({cal}) {event['description']}", size=12)
+            epd.draw_wrapped_text(0, y, 224, f"({cal}) {event['description']}", size=12)
         epd.base_update()
         self.draw_time()
 

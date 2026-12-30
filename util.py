@@ -1,6 +1,6 @@
 from __future__ import annotations
 from datetime import datetime
-from re import search
+from re import compile, search
 from time import sleep
 from typing import Sequence, TypeVar
 
@@ -74,3 +74,14 @@ def not_none(x: T | None) -> T:
     if x == None:
         raise Exception("got None")
     return x
+
+
+def wrap(n: int, x: str):
+    """wrap `x` into lines, never exceeding `n` in length"""
+    lines = [""]
+    for word in x.split(" "):
+        if len(f"{lines[-1]} {word}") <= n:
+            lines[-1] += f" {word}"
+        else:
+            lines.append(word)
+    return [l.strip() for l in lines]
