@@ -18,7 +18,7 @@ class Sun:
     def sunrise(self, mins=30.0, refresh_secs=10, volume=100, after: Callable[[], None] = lambda: None):
         Timer(1, lambda: self.sunrise_sync(mins, refresh_secs, volume, after)).start()
 
-    def sunrise_sync(self, mins: float, refresh_secs: int, volume: int, after: Callable[[], None]):
+    def sunrise_sync(self, mins: float, refresh_secs: int, volume: int, after: Callable[[], None] = lambda: None):
         """fade in light for `mins` minutes, refreshing the brightness every `refresh_secs` seconds"""
         print(f"🌅 sun rising for {mins} mins")
         if self.dawn != None:

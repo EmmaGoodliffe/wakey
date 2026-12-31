@@ -19,7 +19,7 @@ for i in range(5):
     sleep(0.5)
 
 print("☀️ sun")
-sun.sunrise(mins=1, refresh_secs=2, volume=100)
+sun.sunrise_sync(mins=1, refresh_secs=2, volume=100)
 sleep(3)
 sun.off()
 
@@ -50,11 +50,11 @@ print("🛌 bed sensor")
 print("    release bed sensor and press snooze button")
 snooze_button.wait_for_press()  # type: ignore
 snooze_button.wait_for_release()  # type: ignore
-before = bed_sensor.adc.ohms(bed_sensor.ref_ohms)
+before = not_none(bed_sensor.adc.ohms(bed_sensor.ref_ohms))
 print("    pressurise bed sensor and press snooze button")
 snooze_button.wait_for_press()  # type: ignore
 snooze_button.wait_for_release()  # type: ignore
-after = bed_sensor.adc.ohms(bed_sensor.ref_ohms)
+after = not_none(bed_sensor.adc.ohms(bed_sensor.ref_ohms))
 pressurised = (after != None) and (before == None or after < before)
 if pressurised:
     print(f"    {comma(before)}Ω -> {comma(after)}Ω")
