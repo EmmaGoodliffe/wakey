@@ -16,9 +16,10 @@ class SettingsApp(MenuApp):
         def choose_area(i: int, area: str):
             wakey.area = area
 
-        def refresh():
-            wakey.refresh()
+        def reset():
+            wakey.epd.clear()
             wakey.open_home_app()
+            wakey.refresh()
 
         super().__init__(
             wakey,
@@ -27,10 +28,10 @@ class SettingsApp(MenuApp):
                 MenuItem("volume", lambda: str(self.wakey.volume), on_adjust=adjust_volume),
                 MenuDropdown("area", ["London", "Cirencester", "Oxford", "Cambridge"], choose_area),
                 MenuItem(
-                    "calibrate bed sensor",
+                    "calibrate bed",
                     lambda: comma(wakey.bed_sensor.threshold_ohms) + " Ω",
                     on_select=lambda: wakey.open_app(BedCalibratorApp),
                 ),
-                MenuItem("refresh", on_select=refresh),
+                MenuItem("reset", on_select=reset),
             ],
         )

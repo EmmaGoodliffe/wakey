@@ -1,11 +1,11 @@
 from __future__ import annotations
 from app import App
 from applist import AppList
-from datetime import datetime
+from datetime import datetime, timedelta
 from re import search
+from schedule import schedule
 from threading import Timer
 from typing import TYPE_CHECKING
-
 from util import not_none
 
 if TYPE_CHECKING:
@@ -19,6 +19,7 @@ class HomeApp(App):
         wakey.left_knob.button.when_pressed = lambda: wakey.open_app(AppList)
         wakey.right_knob.after_rotation = lambda _: wakey.open_app(AppList)
         wakey.right_knob.button.when_pressed = lambda: wakey.open_app(AppList)
+        self.timer: Timer | None = None
 
     def open(self):
         buzz_time = self.wakey.get_buzz_time()
@@ -64,12 +65,17 @@ class HomeApp(App):
 
     def draw_time(self):
         if isinstance(self.wakey.app, HomeApp):
-            print("🕰️ time")
+            now = datetime.now()
+            print(f"🕰️ time {now.strftime('%H:%M:%S')}")
             epd = self.wakey.epd
             epd.draw_rect(224 - 48, 128 - 16, 224 - 1, 128, fill=255)
-            epd.draw_text(224 - 48, 128 - 16, datetime.now().strftime("%H:%M"), size=16)
+            epd.draw_text(224 - 48, 128 - 16, now.strftime("%H:%M"), size=16)
             epd.partial_update()
-            Timer(20, self.draw_time).start()
+            self.timer = schedule(now.replace(second=1) + timedelta(minutes=1), self.draw_time)
+
+    def close(self):
+        if self.timer:
+            self.timer.cancel()
 
     def on_refresh(self):
         self.open()

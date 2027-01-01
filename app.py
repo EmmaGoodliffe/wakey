@@ -11,3 +11,6 @@ class App:
 
     def __init__(self, wakey: Wakey):
         self.wakey = wakey
+
+    def close(self):
+        print("closed", self)

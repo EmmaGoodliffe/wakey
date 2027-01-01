@@ -10,4 +10,6 @@ def schedule(time: datetime, f: Callable[[], None]):
         print(f"running {f}")
         f()
 
-    Timer((time - datetime.now()).seconds, run).start()
+    timer = Timer((time - datetime.now()).seconds, run)
+    timer.start()
+    return timer

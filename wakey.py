@@ -14,7 +14,7 @@ from sun import Sun
 from threading import Timer
 from time import sleep
 from typing import Literal
-from util import clamp, first, not_none, sleep_mins
+from util import clamp, comma, first, not_none, sleep_mins
 from vlc import MediaPlayer
 from weather import get_rain_time
 
@@ -41,6 +41,7 @@ class Wakey:
         )
         self.area = "London"
         self.rain_time: str | None = None
+        self.last_refresh = datetime.now()
         # Scheduling
         self.last_alarmed_day: date | None = None
         self.auto_alarm_active = True
@@ -66,10 +67,9 @@ class Wakey:
         """refresh calendar and weather"""
         now = datetime.now()
         self.last_refresh = datetime.now()
-        response = get(
+        events = get(
             "https://script.google.com/macros/s/AKfycbxTzUSqvx5wJibsXQjuRCXmXVXd-A_DSNcxDAfjo5JfoiMmTAd4qhx4OaqKUnTJZoW1RA/exec"
-        )
-        events = response.json()
+        ).json()
         print("📆", events)
         start_times = [ev["start"] for ev in events]
         pos_start_times = [t for t in start_times if t.split("T")[1] != "00:00:00.000Z"]
@@ -104,10 +104,12 @@ class Wakey:
             self.sunrise()
 
     def schedule_refresh(self, secs: float):
-        print(f"🔄️ refreshing in {secs:.0f} secs at ~ {str(datetime.now() + timedelta(seconds=secs))}")
+        print(f"🔄️ refreshing in {comma(secs)} secs at ~ {str(datetime.now() + timedelta(seconds=secs))}")
         Timer(secs, self.refresh).start()
 
     def open_app(self, ChosenApp: type[App]):
+        if self.app:
+            self.app.close()
         print("opening", ChosenApp)
         self.epd.reset()
         self.app = ChosenApp(self)
