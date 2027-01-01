@@ -17,8 +17,9 @@ def parse_si(x: str) -> float:
 
 def comma(x_: int | float):
     """add commas to int for readability, e.g. `1234` -> `"1,234"`"""
-    x = round(x_)
-    return ",".join([str(x)[i * 3 : (i + 1) * 3] for i in range(len(str(x)) // 3)])
+    x = str(round(x_))
+    parts = [x[::-1][i * 3 : (i + 1) * 3][::-1] for i in range(1 + len(x) // 3)][::-1]
+    return ",".join([p for p in parts if len(p)])
 
 
 T = TypeVar("T")
