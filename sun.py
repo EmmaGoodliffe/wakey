@@ -10,6 +10,20 @@ from vlc import MediaPlayer
 
 class Sun:
     def __init__(self, warm: PWMLED, neutral: PWMLED):
+        """
+        Artificial sun consisting of warm and neutral LED strips.
+
+        ```
+        .       GND
+                 |
+               [10k]
+                 |    +--------+
+        input ---+--- | gate   ‖
+        + --- [x] --- | drain  ‖ IRLZ44N
+        - --- GND --- | source ‖
+                      +--------+
+        ```
+        """
         self.dawn: datetime | None = None
         self.warm = warm
         self.neutral = neutral

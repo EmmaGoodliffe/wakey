@@ -9,7 +9,7 @@ from vlc import MediaPlayer
 
 left_knob = DebouncedKnob(5, 6, 26)
 right_knob = DebouncedKnob(2, 3, 4)
-snooze_button = Button(23, bounce_time=0.05)
+snooze_button = Button(22, bounce_time=0.05)
 bed_sensor = BedSensor(ADC(0, 1), 220)
 sun = Sun(PWMLED(12), PWMLED(13))
 
